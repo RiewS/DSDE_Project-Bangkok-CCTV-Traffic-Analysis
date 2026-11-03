@@ -3,6 +3,8 @@
 Turns raw Bangkok CCTV images (100 cameras, 25–31 Aug 2026, every 10 min, 61,319 images) into structured traffic data,
 analyses temporal / spatial patterns, and presents them in a dashboard.
 
+Progress summary for the team (Thai): [docs/progress_th.md](docs/progress_th.md)
+
 ## Pipeline status
 | Step | Module | Output | Status |
 |---|---|---|---|
@@ -15,7 +17,7 @@ analyses temporal / spatial patterns, and presents them in a dashboard.
 | Student model + detect all images | [notebooks/train_student_kaggle.ipynb](notebooks/train_student_kaggle.ipynb) | `all_pred.parquet` | running |
 | Aggregate + enrich | `python -m cctv.aggregate <all_pred.parquet> --conf 0.3` | `data/silver/image_counts.parquet`, `data/gold/camera_hour.parquet`, `data/gold/cctv.duckdb`, [reports/gold_summary.md](reports/gold_summary.md) | code done, tested on teacher predictions; rerun on student |
 | Orchestration | Airflow DAG | | todo |
-| Dashboard | Streamlit | | todo |
+| Dashboard | `streamlit run app/dashboard.py` | 5 tabs: overview, map, camera, factors, data & model | done (on teacher test data) |
 
 Run any step with `PYTHONPATH=src` from this folder (conda env `dsde`, see `requirements.txt`).
 
@@ -43,7 +45,7 @@ and the per-image count error. The hand-drawn boxes are looser than the model's 
    are very rare. → analyse by the 4 groups and state this limitation in the slides.
 3. **Under-counting.** At confidence 0.4 the teacher misses about 3 of 11.5 vehicles per image; count correlation is 0.83,
    so trends per hour / camera are usable. → pick the threshold with the lowest count error, or calibrate counts on the eval set.
-4. **Not started yet:** Airflow DAG (needs Docker Desktop), Streamlit dashboard,
+4. **Not started yet:** Airflow DAG (needs Docker Desktop),
    slides + 15-min video.
 5. **Admin:** confirm the group on myCourseVille (deadline was 31 Oct).
 

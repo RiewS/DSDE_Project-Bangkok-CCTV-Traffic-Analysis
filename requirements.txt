@@ -13,3 +13,5 @@ scikit-learn
 streamlit
 requests
 lxml                  # pandas.read_html (Wikipedia)
+pydeck
+altair
