@@ -187,9 +187,13 @@ pl = dict(tuple(PLAB.groupby('image'))); n_pl = 0
 for key in PSEUDO.rel_path.map(key_of):
     im = cv2.imread(str(PROJ_INDEX[key])); h, w = im.shape[:2]
     g = pl.get(key, PLAB.iloc[:0])
-    for r in g[g.kind == 'ignore'].itertuples():
-        im[max(0, int(r.y1) - 1):int(r.y2) + 2, max(0, int(r.x1) - 1):int(r.x2) + 2] = 114
     lab = g[g.kind == 'label']
+    mask = np.zeros((h, w), bool)          # grey = ignore regions minus every label box (labelled vehicles stay intact)
+    for r in g[g.kind == 'ignore'].itertuples():
+        mask[max(0, int(r.y1) - 1):int(r.y2) + 2, max(0, int(r.x1) - 1):int(r.x2) + 2] = True
+    for r in lab.itertuples():
+        mask[max(0, int(r.y1)):int(r.y2) + 1, max(0, int(r.x1)):int(r.x2) + 1] = False
+    im[mask] = 114
     for k in range(PSEUDO_REPEAT):
         stem = f'pl_{key}__{k}'
         cv2.imwrite(str(Y / 'images' / f'{stem}.jpg'), im)
