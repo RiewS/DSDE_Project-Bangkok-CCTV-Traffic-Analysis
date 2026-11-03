@@ -34,7 +34,21 @@ Both models are scored on the 100 hand-labelled project images (`python -m cctv.
 mAP@50 / mAP@30 for 8 classes and 4 analysis groups (car-like, motorcycle, heavy, small public transport),
 and the per-image count error. The hand-drawn boxes are looser than the model's boxes, so mAP@30 is also reported.
 
+## Open issues (status 3 Nov 2026) — please review
+1. **Low score on the 100 hand-labelled images.** Teacher mAP@50 0.18 / mAP@30 0.27 (8 classes), 0.20 / 0.37 (4 groups).
+   Part of it is label style (hand-drawn boxes are about 1.5× larger than the model's boxes), part is real domain shift:
+   small far-away vehicles are found only 18% of the time. If the student does not improve, options are a second
+   self-training round (student becomes the teacher) or different thresholds.
+2. **Pickup is predicted as Car.** Pickup is 7% of the hand labels but only 0.9% of the pseudo-labels; Tuktuk / Songthaew
+   are very rare. → analyse by the 4 groups and state this limitation in the slides.
+3. **Under-counting.** At confidence 0.4 the teacher misses about 3 of 11.5 vehicles per image; count correlation is 0.83,
+   so trends per hour / camera are usable. → pick the threshold with the lowest count error, or calibrate counts on the eval set.
+4. **Not started yet:** Airflow DAG (needs Docker Desktop), gold camera-hour tables (DuckDB), Streamlit dashboard,
+   slides + 15-min video.
+5. **Admin:** confirm the group on myCourseVille (deadline was 31 Oct).
+
 ## Data
-* `data/raw/cctv_images/<camera_id>/*.jpg`, `data/raw/cctv_info.csv` (from the course Google Drive, not in git)
+* Raw images: download from **[Google Drive](https://drive.google.com/drive/folders/1k2-KxXe4wbDmFGcGXI-pK7TdSXjBHTni?usp=sharing)**
+  and put them at `data/raw/cctv_images/<camera_id>/*.jpg` and `data/raw/cctv_info.csv` (not in git, 1.6 GB)
 * External sources: Open-Meteo (weather, air quality), OpenStreetMap (roads, districts), Wikipedia (district population).
   Raw responses are cached in `data/raw/external/`.
