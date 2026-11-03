@@ -1,0 +1,13 @@
+# Python 3.12 (same env as the midterm: conda env "dsde")
+pandas==2.3.3
+numpy
+pillow
+imagehash
+pyarrow
+duckdb
+matplotlib
+tabulate
+ultralytics==8.4.163
+pycocotools
+scikit-learn
+streamlit

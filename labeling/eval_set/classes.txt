@@ -1,0 +1,8 @@
+Car
+Motorcycle
+Bus
+Truck
+Tuktuk
+Van
+Pickup
+Songthaew
