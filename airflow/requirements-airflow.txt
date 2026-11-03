@@ -12,3 +12,4 @@ pycocotools
 kaggle
 scikit-learn
 matplotlib
+statsmodels

@@ -16,7 +16,7 @@ Progress summary for the team (Thai): [docs/progress_th.md](docs/progress_th.md)
 | Pseudo-labels | `python -m cctv.pseudo_label` | `data/silver/pseudo_labels.csv`, [reports/pseudo_labels.md](reports/pseudo_labels.md) | done |
 | Student model + detect all images | [notebooks/train_student_kaggle.ipynb](notebooks/train_student_kaggle.ipynb) | `all_pred.parquet` | running |
 | Aggregate + enrich | `python -m cctv.aggregate <all_pred.parquet> --conf 0.3` | `data/silver/image_counts.parquet`, `data/gold/camera_hour.parquet`, `data/gold/cctv.duckdb`, [reports/gold_summary.md](reports/gold_summary.md) | code done, tested on teacher predictions; rerun on student |
-| DS analyses | `python -m cctv.analysis` | k-means camera clusters (daily traffic shape, k by silhouette), anomalous camera-hours (robust z); `data/gold/camera_clusters.parquet`, `anomalies.parquet`, [reports/analysis.md](reports/analysis.md) | done (on teacher test data) |
+| DS analyses | `python -m cctv.analysis` | k-means camera clusters (daily traffic shape, k by silhouette), anomalous camera-hours (robust z), peak hours with camera-bootstrap CIs, rain effect (OLS with camera + hour + date fixed effects, clustered SE); `data/gold/camera_clusters.parquet`, `anomalies.parquet`, [reports/analysis.md](reports/analysis.md) | done (on teacher test data) |
 | Orchestration | Airflow DAG `cctv_pipeline` ([airflow/](airflow/dags/cctv_pipeline.py)): `cd airflow && docker compose up -d --build` → http://localhost:8080 (local login admin / admin) | check_raw → ingest → qc; scrape ×3 → summary; get_predictions → evaluate; → aggregate → validate_gold (8 data-quality checks) → analyze | done, test run passed |
 | Dashboard | `streamlit run app/dashboard.py` | 6 tabs: overview, map, camera, patterns (clusters + anomalies), factors, data & model | done (on teacher test data) |
 
@@ -46,7 +46,7 @@ and the per-image count error. The hand-drawn boxes are looser than the model's 
    are very rare. → analyse by the 4 groups and state this limitation in the slides.
 3. **Under-counting.** At confidence 0.4 the teacher misses about 3 of 11.5 vehicles per image; count correlation is 0.83,
    so trends per hour / camera are usable. → pick the threshold with the lowest count error, or calibrate counts on the eval set.
-4. **Not started yet:** count calibration, rain-effect regression,
+4. **Not started yet:** count calibration,
    slides + 15-min video.
 5. **Admin:** confirm the group on myCourseVille (deadline was 31 Oct).
 

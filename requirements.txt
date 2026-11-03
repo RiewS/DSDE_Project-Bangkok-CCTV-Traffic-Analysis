@@ -15,3 +15,4 @@ requests
 lxml                  # pandas.read_html (Wikipedia)
 pydeck
 altair
+statsmodels

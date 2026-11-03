@@ -45,7 +45,7 @@ def load():
 @st.cache_data
 def load_analysis():
     """outputs of `python -m cctv.analysis` (None if it has not run yet)"""
-    files = {n: config.GOLD / f'{n}.parquet' for n in ['camera_clusters', 'cluster_profiles', 'anomalies']}
+    files = {n: config.GOLD / f'{n}.parquet' for n in ['camera_clusters', 'cluster_profiles', 'anomalies', 'peak_profile', 'peak_hours', 'rain_effect']}
     return {n: pd.read_parquet(f) for n, f in files.items()} if all(f.exists() for f in files.values()) else None
 
 
@@ -85,6 +85,7 @@ if h.empty:
     st.warning('No data for these filters.')
     st.stop()
 
+daytype_filtered = daytype != 'All'
 tab_over, tab_map, tab_cam, tab_pat, tab_fac, tab_qc = st.tabs(['Overview', 'Map', 'Camera', 'Patterns', 'Factors', 'Data & model'])
 an = load_analysis()
 
@@ -107,7 +108,18 @@ with tab_over:
         tooltip=['hour', 'day', alt.Tooltip('rel_index:Q', format='.2f', title='index'), 'cameras'])
     rule = base.mark_rule(color='gray', opacity=0.4).encode(opacity=alt.condition(hover, alt.value(0.4), alt.value(0))).add_params(hover)
     c1.subheader('When is traffic heaviest?')
-    c1.altair_chart((line + rule).properties(height=320), width='stretch')
+    layers = line + rule
+    if an is not None and not daytype_filtered and not districts and (d_from, d_to) == (dates[0], dates[-1]):
+        # 95% CI from the camera bootstrap (cctv.effects), only meaningful for the unfiltered week
+        band = an['peak_profile'].rename(columns={'day_type': 'day'}).assign(day=lambda d: d.day.str.capitalize())
+        layers = alt.Chart(band).mark_area(opacity=0.18).encode(
+            x='hour:O', y='ci_low:Q', y2='ci_high:Q',
+            color=alt.Color('day:N', scale=alt.Scale(domain=['Weekday', 'Weekend'], range=SERIES[:2]), legend=None)) + layers
+    c1.altair_chart(layers.properties(height=320), width='stretch')
+    if an is not None:
+        pk = an['peak_hours']
+        c1.caption('Peaks (bootstrap over cameras): ' + '; '.join(
+            f"{r.day_type} {r.window} {r.peak_hour:02d}:00 (90% range {r.peak_hour_90pct_range})" for r in pk.itertuples()))
     c1.caption('Index = camera-hour PCU / that camera\'s 90th-percentile snapshot PCU, averaged over cameras, so cameras with a wide or narrow view weigh the same.')
 
     mix = counts.groupby('hour')[GROUPS].mean().reset_index().melt('hour', var_name='group', value_name='vehicles')
@@ -205,6 +217,13 @@ with tab_fac:
         r2.metric('Traffic index vs same camera & hour when dry', f'{(wet.rel_index - wet.rel_index_dry).mean():+.2f}')
         r3.metric('Motorcycle share change', f'{(wet.share_motorcycle - wet.share_motorcycle_dry).mean():+.1%}')
     st.caption('Paired comparison (same camera, same hour of day), so the result is not driven by when or where it rained.')
+    if an is not None and len(an['rain_effect']):
+        re_ = an['rain_effect']
+        st.markdown('**Regression** (whole week): outcome ~ rain + camera + hour of day + date fixed effects, 95% CI clustered by camera')
+        st.dataframe(re_.assign(**{'change vs dry': (re_.relative_to_dry * 100).round(1).astype(str) + '%',
+                                   '95% CI': re_.ci_low.round(3).astype(str) + ' to ' + re_.ci_high.round(3).astype(str)})
+                     [['outcome', 'rain', 'effect', '95% CI', 'change vs dry', 'p_value', 'n_rainy']],
+                     hide_index=True, width='stretch')
 
     f1c, f2c = st.columns(2)
     rc = h.groupby('road_class').agg(pcu_per_lane=('pcu_per_lane', 'mean'), cameras=('camera_id', 'nunique')).reset_index()

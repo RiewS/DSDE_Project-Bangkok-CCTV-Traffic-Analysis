@@ -24,9 +24,9 @@
 | 12b | **Patterns (DS)** | k-means จัดกลุ่มกล้องตามรูปแบบจราจรรายวัน (เลือก k ด้วย silhouette) + ตรวจหาช่วงผิดปกติด้วย robust z ⏳ | `13_camera_clusters.png`, `14_anomalies.png` | 1:00 |
 | 13 | **Dashboard demo** | Overview → Map → Camera → Patterns → Factors (**demo จริงในวิดีโอ**) | 📸 ⏳ dashboard 4 แท็บ | 2:00 |
 | **Insights** | | | | |
-| 14 | **When** | peak เช้า/เย็น, วันธรรมดา vs เสาร์-อาทิตย์ ⏳ | ⏳ hourly profile | 0:45 |
+| 14 | **When** | peak เช้า/เย็น พร้อม 95% CI (bootstrap สุ่มกล้องซ้ำ), วันธรรมดา − เสาร์-อาทิตย์ รายชั่วโมง ⏳ | `15_peak_hours.png` | 0:45 |
 | 15 | **Where & what** | กล้องที่หนาแน่นที่สุด, ประเภทถนน, สัดส่วนมอเตอร์ไซค์ ⏳ | ⏳ map + ranking | 0:45 |
-| 16 | **Why** | ฝน (เทียบกล้องเดียวกันในชั่วโมงเดียวกัน), PM2.5 (correlation ไม่ใช่ causation) ⏳ | ⏳ factors | 0:45 |
+| 16 | **Why** | ฝน: regression แบบ fixed effects (กล้อง + ชั่วโมง + วัน) และ SE แบบ cluster ตามกล้อง แยกความแรงของฝน, PM2.5 (correlation ไม่ใช่ causation) ⏳ | `16_rain_effect.png` | 0:45 |
 | 17 | **Limitations & next** | กรอบที่ label เองหลวม, Pickup ถูกทายเป็น Car, Tuktuk/Songthaew มีน้อย, นับรถขาด, PCU เป็นค่าประมาณ, ข้อมูลแค่ 1 สัปดาห์ → ต่อไป: label เพิ่ม, tracking เพื่อวัด flow, ใช้กับข้อมูล real-time | — | 0:45 |
 | 18 | **Summary + links** | GitHub, Drive, dashboard | — | 0:15 |
 
