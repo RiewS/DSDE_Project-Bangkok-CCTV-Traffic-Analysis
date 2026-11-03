@@ -51,13 +51,13 @@
 
 |   camera_id | location_en                                                               | district_en          | road_class   |   am_peak |   pm_peak |   mean_pcu |   pcu_per_lane |
 |------------:|:--------------------------------------------------------------------------|:---------------------|:-------------|----------:|----------:|-----------:|---------------:|
-|         170 | Footbridge near  Nawati Somdet Ya Hospital on Phahon Yothin Road          | Phaya Thai District  | primary      |       nan |     1.559 |       5.19 |           1.73 |
-|         137 | Footbridge near Big C Extra Entrance to Soi Lat Phrao 7 on Lat Phrao Road | Chatuchak District   | primary      |       nan |     0.918 |       8.08 |           2.69 |
-|          11 | Traffic Lights near Soi Rajavithi  6 on Rajavithi  Road                   | Ratchathewi District | primary      |       nan |     0.75  |      34.14 |          17.07 |
-|         301 | Aoo Tong Nok Intersection                                                 | Dusit District       | secondary    |       nan |     0.044 |       2.78 |           0.7  |
-|         125 | Central barrier near the police box on Ratchadaphisek Road                | Chatuchak District   | primary      |       nan |   nan     |      28.15 |          14.08 |
-|         118 | Ratchada-Sutthisan Intersection                                           | Din Daeng District   | primary      |       nan |   nan     |       3.35 |           1.68 |
-|         112 | near the police box on Thiam Ruam Mit Road                                | Huai Khwang District | primary      |       nan |   nan     |      21.57 |           5.39 |
-|         136 | Footbridge near Big C Extra Entrance to Soi Lat Phrao 7 on Lat Phrao Road | Chatuchak District   | primary      |       nan |   nan     |       6.43 |           2.14 |
-|         196 | Footbridge in front of Makro on Narathiwas Road                           | Sathon District      | primary      |       nan |   nan     |       4.86 |           0.97 |
-|         212 | Footbridge near Big C Ratchadaphisek on Ratchadaphisek Road               | Din Daeng District   | primary      |       nan |   nan     |       8.18 |           2.05 |
+|         170 | Footbridge near  Nawati Somdet Ya Hospital on Phahon Yothin Road          | Phaya Thai District  | primary      |   nan     |     1.559 |       5.19 |           1.73 |
+|         137 | Footbridge near Big C Extra Entrance to Soi Lat Phrao 7 on Lat Phrao Road | Chatuchak District   | primary      |   nan     |     0.918 |       8.08 |           2.69 |
+|          11 | Traffic Lights near Soi Rajavithi  6 on Rajavithi  Road                   | Ratchathewi District | primary      |   nan     |     0.75  |      34.14 |          17.07 |
+|         301 | Aoo Tong Nok Intersection                                                 | Dusit District       | secondary    |   nan     |     0.044 |       2.78 |           0.7  |
+|         225 | Footbridge near The Criminal Court on  Ratchadaphisek Road                | Chatuchak District   | primary      |   nan     |   nan     |      14.49 |           3.62 |
+|         277 | Footbridge near Soi Rang Nam on Phayathai Road                            | Ratchathewi District | primary      |     0.851 |   nan     |      32.19 |          10.73 |
+|        1408 | Central barrier in front of Cyber World Tower on Thiam Ruam Mit Road      | Huai Khwang District | primary      |   nan     |   nan     |       6.08 |           1.52 |
+|         176 | Footbridge in front of Chatuchak Park on Phahon Yothin Road               | Chatuchak District   | primary      |   nan     |   nan     |       2.8  |           0.93 |
+|         619 | Pathum Wan  Intersection                                                  | Pathum Wan District  | primary      |   nan     |   nan     |       2.44 |           2.44 |
+|         178 | Footbridge in front of  PHYATHAI HOSPITAL 2 on Phahon Yothin Road         | Phaya Thai District  | primary      |   nan     |   nan     |      16.56 |           5.52 |
