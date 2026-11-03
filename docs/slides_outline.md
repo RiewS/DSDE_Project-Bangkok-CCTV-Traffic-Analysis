@@ -21,7 +21,8 @@
 | 11 | **Evaluation** | 100 ภาพที่ label เอง (กล้องละ 1 ภาพ, กลางคืน 20), mAP@50/@30, ความคลาดเคลื่อนการนับ ⏳ teacher vs student | `07_labels_vs_model.png` + ⏳ ตารางผล | 1:15 |
 | 12 | **From boxes to traffic** | snapshot = ความหนาแน่น (ไม่ใช่ flow), 4 กลุ่ม, PCU, `rel_index` (เทียบข้ามกล้อง) | สูตร + ตัวอย่าง 1 กล้อง | 0:45 |
 | **BI** | | | | |
-| 13 | **Dashboard demo** | Overview → Map → Camera → Factors (**demo จริงในวิดีโอ**) | 📸 ⏳ dashboard 4 แท็บ | 2:00 |
+| 12b | **Patterns (DS)** | k-means จัดกลุ่มกล้องตามรูปแบบจราจรรายวัน (เลือก k ด้วย silhouette) + ตรวจหาช่วงผิดปกติด้วย robust z ⏳ | `13_camera_clusters.png`, `14_anomalies.png` | 1:00 |
+| 13 | **Dashboard demo** | Overview → Map → Camera → Patterns → Factors (**demo จริงในวิดีโอ**) | 📸 ⏳ dashboard 4 แท็บ | 2:00 |
 | **Insights** | | | | |
 | 14 | **When** | peak เช้า/เย็น, วันธรรมดา vs เสาร์-อาทิตย์ ⏳ | ⏳ hourly profile | 0:45 |
 | 15 | **Where & what** | กล้องที่หนาแน่นที่สุด, ประเภทถนน, สัดส่วนมอเตอร์ไซค์ ⏳ | ⏳ map + ranking | 0:45 |

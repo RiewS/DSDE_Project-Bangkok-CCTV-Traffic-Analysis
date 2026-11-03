@@ -42,6 +42,13 @@ def load():
     return h, cams, counts, qc
 
 
+@st.cache_data
+def load_analysis():
+    """outputs of `python -m cctv.analysis` (None if it has not run yet)"""
+    files = {n: config.GOLD / f'{n}.parquet' for n in ['camera_clusters', 'cluster_profiles', 'anomalies']}
+    return {n: pd.read_parquet(f) for n, f in files.items()} if all(f.exists() for f in files.values()) else None
+
+
 if not (config.GOLD / 'cctv.duckdb').exists():
     st.error('No gold data yet: run `python -m cctv.aggregate <predictions>` first.')
     st.stop()
@@ -78,7 +85,8 @@ if h.empty:
     st.warning('No data for these filters.')
     st.stop()
 
-tab_over, tab_map, tab_cam, tab_fac, tab_qc = st.tabs(['Overview', 'Map', 'Camera', 'Factors', 'Data & model'])
+tab_over, tab_map, tab_cam, tab_pat, tab_fac, tab_qc = st.tabs(['Overview', 'Map', 'Camera', 'Patterns', 'Factors', 'Data & model'])
+an = load_analysis()
 
 # ---------------- Overview ----------------
 with tab_over:
@@ -218,6 +226,51 @@ with tab_fac:
         cams.drop_duplicates('district_en')[['district_en', 'district_population']], on='district_en', how='left')
     st.dataframe(dd.sort_values('rel_index', ascending=False).rename(columns={'district_en': 'District', 'rel_index': 'Traffic index',
                  'cameras': 'Cameras', 'district_population': 'Population'}), hide_index=True, width='stretch')
+
+# ---------------- Patterns (k-means clusters, anomalies) ----------------
+with tab_pat:
+    if an is None:
+        st.info('Run `python -m cctv.analysis` to compute camera clusters and anomalies.')
+    else:
+        cl, prof, anom = an['camera_clusters'], an['cluster_profiles'], an['anomalies']
+        order = list(cl.cluster_name.value_counts().index)
+        colors = SERIES + ['#e87ba4', '#008300']
+        st.subheader('Cameras with the same daily rhythm')
+        st.caption('k-means on each camera\'s weekday traffic shape (hourly index ÷ the camera\'s own mean), k chosen by silhouette score. '
+                   'Busy and quiet roads with the same rhythm fall in the same cluster.')
+        p1, p2 = st.columns([1.3, 1])
+        prof = prof.merge(cl.cluster_name.value_counts().rename('cameras'), left_on='cluster_name', right_index=True)
+        prof['label'] = prof.cluster_name + ' (' + prof.cameras.astype(str) + ')'
+        labels = [prof[prof.cluster_name == n].label.iloc[0] for n in order]
+        p1.altair_chart(alt.Chart(prof).mark_line(strokeWidth=2, point=alt.OverlayMarkDef(size=50)).encode(
+            x=alt.X('hour:O', title='Hour of day (weekdays)'), y=alt.Y('relative_level:Q', title='Traffic ÷ camera mean', scale=alt.Scale(zero=False)),
+            color=alt.Color('label:N', scale=alt.Scale(domain=labels, range=colors[:len(labels)]), legend=alt.Legend(title=None, orient='top')),
+            tooltip=['cluster_name', 'hour', alt.Tooltip('relative_level:Q', format='.2f')]).properties(height=320), width='stretch')
+        pts = cl.merge(cams[['camera_id', 'latitude', 'longitude']], on='camera_id')
+        rgb = lambda hx: [int(hx[i:i + 2], 16) for i in (1, 3, 5)]
+        pts['color'] = pts.cluster_name.map({n: rgb(colors[i]) for i, n in enumerate(order)})
+        pts['label'] = pts.location_en.fillna('camera ' + pts.camera_id)
+        p2.pydeck_chart(pdk.Deck(
+            layers=[pdk.Layer('ScatterplotLayer', pts, get_position='[longitude, latitude]', get_fill_color='color', get_radius=260,
+                              radius_min_pixels=6, radius_max_pixels=16, stroked=True, get_line_color=[255, 255, 255], line_width_min_pixels=2, pickable=True)],
+            initial_view_state=pdk.ViewState(latitude=pts.latitude.mean(), longitude=pts.longitude.mean(), zoom=10.3),
+            tooltip={'text': '{label}\n{cluster_name}\n{district_en} · {road_class}'}, map_style=None))
+        st.dataframe(cl.groupby('cluster_name').agg(cameras=('camera_id', 'size'), silhouette=('silhouette', 'mean'),
+                     main_road_class=('road_class', lambda s: s.mode().iat[0] if s.notna().any() else None)).round(3).reset_index(),
+                     hide_index=True)
+
+        st.subheader('Unusual hours')
+        st.caption('Each camera-hour vs the same camera at the same hour on the other days (robust z = (PCU − median) / (1.4826 × MAD)); '
+                   '|z| ≥ 3.5 is flagged. Open a flagged hour in the Camera tab to see the snapshots.')
+        u1, u2, u3 = st.columns(3)
+        u1.metric('Flagged camera-hours', len(anom))
+        u2.metric('Busier than usual', int((anom.robust_z > 0).sum()))
+        u3.metric('Quieter than usual', int((anom.robust_z < 0).sum()))
+        show = anom.assign(when=pd.to_datetime(anom.ts_hour).dt.strftime('%a %d %H:00')).merge(
+            cams[['camera_id', 'location_en']], on='camera_id', how='left')
+        st.dataframe(show[['when', 'camera_id', 'location_en', 'direction', 'robust_z', 'mean_pcu', 'baseline', 'n_images', 'precipitation', 'district_en']]
+                     .rename(columns={'mean_pcu': 'PCU', 'baseline': 'usual PCU', 'precipitation': 'rain mm', 'location_en': 'location'}),
+                     hide_index=True, width='stretch')
 
 # ---------------- Data & model ----------------
 with tab_qc:

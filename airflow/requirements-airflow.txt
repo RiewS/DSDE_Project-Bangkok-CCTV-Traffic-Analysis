@@ -10,3 +10,5 @@ requests
 lxml
 pycocotools
 kaggle
+scikit-learn
+matplotlib

@@ -2,7 +2,7 @@
 
   check_raw -> ingest -> qc ---------------------------------------------\
             \-> scrape.[weather_air, osm_roads, wikipedia] -> summary -----> aggregate -> validate_gold
-  get_predictions (student model output, from disk or Kaggle) -> evaluate_model -/
+  get_predictions (student model output, from disk or Kaggle) -> evaluate_model -/                      -> analyze
 
 The detector runs on a Kaggle GPU (notebooks/train_student_kaggle.ipynb); this DAG fetches its output instead of
 running inference on the CPU. The data is a fixed week, so the DAG is triggered manually (schedule=None); for a live
@@ -124,6 +124,12 @@ def validate_gold():
         raise ValueError(f'gold layer failed {len(failed)} check(s): {failed}')
 
 
+def analyze(params):
+    """k-means camera clusters + anomalous camera-hours (cctv.analysis), on the validated gold layer"""
+    from cctv import analysis
+    analysis.main(['--include-low-coverage'] if params['images'] else [])
+
+
 with DAG(
     dag_id='cctv_pipeline',
     description='Bangkok CCTV: images -> QC -> external data -> detections -> camera x hour (DuckDB)',
@@ -151,8 +157,9 @@ with DAG(
     t_eval = PythonOperator(task_id='evaluate_model', python_callable=evaluate_model)
     t_agg = PythonOperator(task_id='aggregate', python_callable=aggregate, trigger_rule='none_failed')
     t_val = PythonOperator(task_id='validate_gold', python_callable=validate_gold)
+    t_ana = PythonOperator(task_id='analyze', python_callable=analyze)
 
     t_raw >> t_ingest >> t_qc
     t_raw >> g_scrape
     t_pred >> t_eval
-    [t_qc, g_scrape, t_eval] >> t_agg >> t_val
+    [t_qc, g_scrape, t_eval] >> t_agg >> t_val >> t_ana
