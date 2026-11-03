@@ -83,10 +83,22 @@ def find(pattern):
 
 # midterm data (labelled) and project data (unlabelled)
 if KAGGLE:
-    mz = find('2110531-dsde-2026-1.zip'); zipfile.ZipFile(mz).extractall(TMP / 'midterm')
-    MID = next(p.parent for p in (TMP / 'midterm').rglob('train.csv'))
-    pz = find('cctv_images.zip'); zipfile.ZipFile(pz).extractall(TMP / 'project')
-    PROJ_IMG = TMP / 'project' / 'cctv_images'
+    # Kaggle may mount a dataset zip as a file or already extracted: support both, and log what is there
+    for root, dirs, fs in os.walk('/kaggle/input', followlinks=True):
+        if root.count(os.sep) <= 5:
+            plog(f'{root}: {sorted(dirs)[:8]} {[f for f in fs if not f.endswith(".jpg")][:8]}')
+    def data_dir(marker, zip_name, dest):
+        hits = [Path(r) for r, d, f in os.walk('/kaggle/input', followlinks=True) if marker in f or marker in d]
+        if hits:
+            return hits[0]
+        z = find(zip_name)
+        assert z is not None, f'{marker} / {zip_name} not found in /kaggle/input'
+        zipfile.ZipFile(z).extractall(TMP / dest)
+        return next(Path(r) for r, d, f in os.walk(TMP / dest) if marker in f or marker in d)
+    MID = data_dir('train.csv', '2110531-dsde-2026-1.zip', 'midterm')
+    PROJ_IMG = data_dir('cctv_images', 'cctv_images.zip', 'project') / 'cctv_images'
+    while PROJ_IMG.is_dir() and not any(x.suffix == '.jpg' for x in next(PROJ_IMG.iterdir()).iterdir()):
+        PROJ_IMG = next(PROJ_IMG.iterdir())       # cctv_images/cctv_images/<cam>/*.jpg
 else:   # local run (from project/ or project/notebooks/): midterm data next door
     ROOT = Path('..') if Path('../labeling').exists() else Path('.')
     MID = ROOT / '../midterm/data/raw'; PROJ_IMG = ROOT / 'data/raw/cctv_images'
