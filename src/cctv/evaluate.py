@@ -41,8 +41,8 @@ def load_gt():
     return man, gt
 
 
-def map50(gt, pred, images, names):
-    """COCO mAP@50 (and AP per class) for boxes whose class_id indexes `names`."""
+def map50(gt, pred, images, names, iou_thr=0.5):
+    """COCO mAP at one IoU threshold (default 0.5) and AP per class, for boxes whose class_id indexes `names`."""
     fid = {f: i for i, f in enumerate(images)}
     coco_gt = COCO()
     coco_gt.dataset = {'images': [{'id': i} for i in fid.values()],
@@ -57,11 +57,12 @@ def map50(gt, pred, images, names):
         dt = coco_gt.loadRes([{'image_id': fid[r.image], 'category_id': int(r.class_id), 'score': float(r.confidence),
                                'bbox': [r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1]} for r in pred.itertuples()])
         E = COCOeval(coco_gt, dt, 'bbox')
-        E.params.iouThrs = np.array([0.5]); E.params.maxDets = [1, 10, 300]
-        E.evaluate(); E.accumulate(); E.summarize()
+        E.params.iouThrs = np.array([iou_thr]); E.params.maxDets = [300]
+        E.evaluate(); E.accumulate()
     pr = E.eval['precision'][0, :, :, 0, -1]
     per = {n: (round(float(pr[:, k][pr[:, k] > -1].mean()), 4) if (pr[:, k] > -1).any() else None) for k, n in enumerate(names)}
-    return round(float(E.stats[1]), 4), per
+    valid = [v for v in per.values() if v is not None]
+    return round(float(np.mean(valid)), 4) if valid else 0.0, per
 
 
 def to_groups(df):
@@ -89,16 +90,19 @@ def main(argv=None):
     images = list(man.eval_name)
     m8, per8 = map50(gt, pred, images, config.CLASSES)
     m4, per4 = map50(to_groups(gt), to_groups(pred), images, list(GROUPS))
+    m8_30, _ = map50(gt, pred, images, config.CLASSES, 0.3)
+    m4_30, per4_30 = map50(to_groups(gt), to_groups(pred), images, list(GROUPS), 0.3)
     night = set(man[man.night].eval_name)
     m_day, _ = map50(gt[~gt.image.isin(night)], pred[~pred.image.isin(night)], [i for i in images if i not in night], config.CLASSES)
     m_night, _ = map50(gt[gt.image.isin(night)], pred[pred.image.isin(night)], [i for i in images if i in night], config.CLASSES)
 
     lines = [f'# Evaluation on the hand-labelled project set: {a.name}', '',
              f'* images: {len(images)} ({len(night)} night) | ground-truth boxes: {len(gt):,} | predictions: {len(pred):,}',
-             f'* **mAP@50, 8 classes: {m8}** (day {m_day}, night {m_night})', f'* **mAP@50, 4 groups: {m4}**', '',
+             f'* **mAP@50, 8 classes: {m8}** (day {m_day}, night {m_night})', f'* **mAP@50, 4 groups: {m4}**',
+             f'* mAP@30 (the hand-drawn boxes are looser than the model boxes, median area x1.5): 8 classes {m8_30}, 4 groups {m4_30}', '',
              '| class | GT boxes | AP@50 |', '|---|---|---|']
     lines += [f'| {c} | {(gt.class_id == k).sum()} | {per8[c]} |' for k, c in enumerate(config.CLASSES)]
-    lines += ['', '| group | AP@50 |', '|---|---|'] + [f'| {g} | {per4[g]} |' for g in GROUPS]
+    lines += ['', '| group | AP@50 | AP@30 |', '|---|---|---|'] + [f'| {g} | {per4[g]} | {per4_30[g]} |' for g in GROUPS]
     lines += ['', '## Count error per image (what the traffic analysis uses)', '',
               '| conf | MAE total | bias total | ' + ' | '.join(f'MAE {g}' for g in GROUPS) + ' | corr total |',
               '|---' * (3 + len(GROUPS) + 1) + '|']
