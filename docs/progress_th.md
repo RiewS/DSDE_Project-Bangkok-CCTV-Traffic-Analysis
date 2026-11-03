@@ -48,6 +48,7 @@
 
 * **รูปสำหรับสไลด์ 8 รูป** อยู่ใน [reports/figures/](../reports/figures/) เช่น architecture, Airflow DAG, self-training, domain shift, scraping, ตัวอย่าง pseudo-label,
   กรอบที่ label เองเทียบกับกรอบของโมเดล และสรุป QC ทั้งหมดสร้างใหม่ได้ด้วย `PYTHONPATH=src python tools/make_figures.py`
+* **งานที่เหลือ + สิ่งที่ improve ได้** (เรียงตามความสำคัญ, เสนอการแบ่งงาน): [docs/todo_improvements.md](todo_improvements.md)
 * **โครงสไลด์ 18 หน้า + เวลาพูดแต่ละหน้า (รวม 15 นาที)** อยู่ใน [docs/slides_outline.md](slides_outline.md) ในไฟล์บอกว่าแต่ละหน้าใช้รูปไหน
   และมีรายการ 📸 รูปที่ต้องแคปหน้าจอเอง
 
