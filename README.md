@@ -13,7 +13,7 @@ analyses temporal / spatial patterns, and presents them in a dashboard.
 | Teacher model | [notebooks/train_teacher_kaggle.ipynb](notebooks/train_teacher_kaggle.ipynb) (Kaggle, 2×T4) | [reports/eval/teacher.md](reports/eval/teacher.md) | done |
 | Pseudo-labels | `python -m cctv.pseudo_label` | `data/silver/pseudo_labels.csv`, [reports/pseudo_labels.md](reports/pseudo_labels.md) | done |
 | Student model + detect all images | [notebooks/train_student_kaggle.ipynb](notebooks/train_student_kaggle.ipynb) | `all_pred.parquet` | running |
-| Aggregate + enrich | | `data/gold/` (DuckDB) | todo |
+| Aggregate + enrich | `python -m cctv.aggregate <all_pred.parquet> --conf 0.3` | `data/silver/image_counts.parquet`, `data/gold/camera_hour.parquet`, `data/gold/cctv.duckdb`, [reports/gold_summary.md](reports/gold_summary.md) | code done, tested on teacher predictions; rerun on student |
 | Orchestration | Airflow DAG | | todo |
 | Dashboard | Streamlit | | todo |
 
@@ -43,9 +43,17 @@ and the per-image count error. The hand-drawn boxes are looser than the model's 
    are very rare. → analyse by the 4 groups and state this limitation in the slides.
 3. **Under-counting.** At confidence 0.4 the teacher misses about 3 of 11.5 vehicles per image; count correlation is 0.83,
    so trends per hour / camera are usable. → pick the threshold with the lowest count error, or calibrate counts on the eval set.
-4. **Not started yet:** Airflow DAG (needs Docker Desktop), gold camera-hour tables (DuckDB), Streamlit dashboard,
+4. **Not started yet:** Airflow DAG (needs Docker Desktop), Streamlit dashboard,
    slides + 15-min video.
 5. **Admin:** confirm the group on myCourseVille (deadline was 31 Oct).
+
+## Gold layer (camera x hour)
+A snapshot shows the vehicles *in view* at one moment (a density, not a flow), so each camera-hour is the mean over its
+snapshots (about 6 per hour). Columns: mean vehicles in view (total + 4 groups), PCU, PCU per lane (OSM lanes),
+`rel_index` = PCU / the camera's 90th-percentile PCU (comparable across cameras with different zoom),
+motorcycle / heavy share, weather (rain, temperature), PM2.5, road class, district.
+DuckDB views: `v_hourly_profile`, `v_camera_peaks`, `v_rain_effect`, `v_district_hour`.
+PCU weights are an assumption: Car/Van/Pickup 1, Motorcycle 0.33, Bus 2, Truck 2.5, Tuktuk 0.75, Songthaew 1.5.
 
 ## Data
 * Raw images: download from **[Google Drive](https://drive.google.com/drive/folders/1k2-KxXe4wbDmFGcGXI-pK7TdSXjBHTni?usp=sharing)**
