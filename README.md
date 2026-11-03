@@ -1,20 +1,38 @@
 # Bangkok CCTV Image Analysis — 2110531 DSDE Project (2026/1)
 
-Turns raw Bangkok CCTV images (100 cameras, 25–31 Aug 2026, every 10 min) into structured traffic data,
+Turns raw Bangkok CCTV images (100 cameras, 25–31 Aug 2026, every 10 min, 61,319 images) into structured traffic data,
 analyses temporal / spatial patterns, and presents them in a dashboard.
 
 ## Pipeline status
 | Step | Module | Output | Status |
 |---|---|---|---|
 | Ingest images | `python -m cctv.ingest` | `data/bronze/cameras.parquet`, `images.parquet` | done |
-| Image QC | `python -m cctv.qc` | `data/bronze/images_qc.parquet`, `reports/qc/` | done |
-| Web scraping | `python -m cctv.scrape.run_all` | `data/silver/external/*.parquet`, `reports/scraping_summary.md` | done |
-| Vehicle detection (new model) | Kaggle notebook | `data/silver/detections.parquet` | todo |
+| Image QC | `python -m cctv.qc` | `data/bronze/images_qc.parquet`, [reports/qc/](reports/qc/qc_summary.md) | done |
+| Web scraping | `python -m cctv.scrape.run_all` | `data/silver/external/*.parquet`, [reports/scraping_summary.md](reports/scraping_summary.md) | done |
+| Evaluation set | hand-labelled, `labeling/eval_set/` | 100 images (1 per camera, 20 night), 1,153 boxes | done |
+| Teacher model | [notebooks/train_teacher_kaggle.ipynb](notebooks/train_teacher_kaggle.ipynb) (Kaggle, 2×T4) | [reports/eval/teacher.md](reports/eval/teacher.md) | done |
+| Pseudo-labels | `python -m cctv.pseudo_label` | `data/silver/pseudo_labels.csv`, [reports/pseudo_labels.md](reports/pseudo_labels.md) | done |
+| Student model + detect all images | [notebooks/train_student_kaggle.ipynb](notebooks/train_student_kaggle.ipynb) | `all_pred.parquet` | running |
 | Aggregate + enrich | | `data/gold/` (DuckDB) | todo |
 | Orchestration | Airflow DAG | | todo |
 | Dashboard | Streamlit | | todo |
 
 Run any step with `PYTHONPATH=src` from this folder (conda env `dsde`, see `requirements.txt`).
+
+## Vehicle detection (a new model, no midterm weights)
+The project cameras differ from the midterm cameras (100 new cameras, darker and lower contrast), so the model is trained by
+**self-training**:
+
+1. **Teacher**: YOLO26m from COCO weights, trained on the labelled midterm images plus domain-matched photometric copies
+   (lower contrast, darker gamma, blur, JPEG noise). Validation on 3 held-out midterm cameras: mAP@50 0.51.
+2. **Pseudo-labels**: the teacher labels 6,000 project images (60 per camera, spread over the day). Boxes with
+   confidence ≥ 0.4 become labels (56,621 boxes); uncertain boxes (0.15–0.4) are greyed out in the image.
+3. **Student**: YOLO26m from COCO weights again, trained on the midterm labels + pseudo-labelled project images,
+   then run on all 61k project images.
+
+Both models are scored on the 100 hand-labelled project images (`python -m cctv.evaluate <pred.csv> --name <model>`):
+mAP@50 / mAP@30 for 8 classes and 4 analysis groups (car-like, motorcycle, heavy, small public transport),
+and the per-image count error. The hand-drawn boxes are looser than the model's boxes, so mAP@30 is also reported.
 
 ## Data
 * `data/raw/cctv_images/<camera_id>/*.jpg`, `data/raw/cctv_info.csv` (from the course Google Drive, not in git)
