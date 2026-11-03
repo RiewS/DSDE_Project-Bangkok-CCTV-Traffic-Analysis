@@ -15,6 +15,11 @@ def main():
     openmeteo.main()
     osm.main()
     wikipedia_districts.main()
+    write_summary()
+
+
+def write_summary():
+    """reports/scraping_summary.md from the scraped tables (also a separate Airflow task after the 3 scrapers)"""
     w = pd.read_parquet(SILVER_EXT / 'weather_hourly.parquet')
     a = pd.read_parquet(SILVER_EXT / 'air_quality_hourly.parquet')
     r = pd.read_parquet(SILVER_EXT / 'camera_roads.parquet')

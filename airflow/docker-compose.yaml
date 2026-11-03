@@ -1,0 +1,28 @@
+# Airflow for the CCTV pipeline (single container: scheduler + webserver, SQLite metadata DB; enough for one DAG).
+#   cd airflow && docker compose up -d --build      -> http://localhost:8080  (local test login admin / admin)
+services:
+  airflow:
+    build: .
+    image: cctv-airflow:2.10.5
+    container_name: cctv-airflow
+    command: bash -c "airflow db migrate && (airflow users create --username admin --password admin --firstname cctv --lastname admin --role Admin --email admin@example.com || true) && airflow standalone"
+    ports:
+      - "8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/db/airflow.db   # kept in a volume: run history survives rebuilds
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: "120"
+      CCTV_ROOT: /opt/project
+      PYTHONPATH: /opt/project/src
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./logs:/opt/airflow/logs
+      - airflow-db:/opt/airflow/db
+      - ..:/opt/project                                   # code + data (data/ is not in git)
+      - ${USERPROFILE:-~}/.kaggle:/home/airflow/.kaggle:ro    # Kaggle API token, to download the student kernel output
+    restart: unless-stopped
+
+volumes:
+  airflow-db:

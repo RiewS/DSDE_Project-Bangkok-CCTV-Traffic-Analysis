@@ -1,0 +1,12 @@
+# pipeline dependencies inside the Airflow image (no ultralytics: detection runs on Kaggle)
+pandas==2.3.3
+numpy
+pillow
+imagehash
+pyarrow==26.0.0          # same as the local env: parquet files are shared between both
+duckdb==2.0.0
+tabulate
+requests
+lxml
+pycocotools
+kaggle

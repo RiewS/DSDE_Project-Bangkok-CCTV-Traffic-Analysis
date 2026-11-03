@@ -24,6 +24,7 @@
 | 5 | **Pseudo-label** | ให้ teacher ทำนาย 6,000 ภาพของโปรเจกต์ (กล้องละ 60 ภาพ กระจายทั้งวัน) กรอบที่ conf ≥ 0.4 ใช้เป็น label ได้ 56,621 กรอบ กรอบที่ไม่แน่ใจ (0.15–0.4) ถูกถมสีเทาในภาพ | `src/cctv/pseudo_label.py`, `reports/pseudo_labels.md` |
 | 6 | **Student model** (กำลังรันบน Kaggle) | เริ่มจาก COCO ใหม่ เทรนด้วยข้อมูล midterm รวมกับภาพ pseudo-label แล้ว detect ภาพทั้ง 61k ภาพในรอบเดียว คาดว่าจะเสร็จประมาณ 19:00 | `notebooks/train_student_kaggle.ipynb` |
 | 7 | **Gold layer** | นับรถต่อภาพเป็นรถรวมและ 4 กลุ่ม แปลงเป็น PCU แล้วรวมเป็นตาราง camera × ชั่วโมง join กับข้อมูลอากาศ, PM2.5, ประเภทถนน, เลน และเขต เก็บไว้ใน DuckDB พร้อม 4 view | `src/cctv/aggregate.py`, `reports/gold_summary.md` |
+| 9 | **Airflow** | DAG `cctv_pipeline` ใน Docker (`airflow/`) ลำดับงาน: check_raw → ingest → qc, scrape 3 แหล่ง (รันพร้อมกัน, retry 3 ครั้ง) → summary, get_predictions (ดึงผล student จาก Kaggle) → evaluate → aggregate → validate_gold (ตรวจคุณภาพข้อมูล 8 ข้อ) รันทดสอบผ่านทุก task เปิดได้ที่ http://localhost:8080 | `airflow/` |
 | 8 | **Streamlit dashboard** | 5 แท็บ: Overview (ช่วงไหนรถหนาแน่น และสัดส่วนประเภทรถ), Map (แผนที่กล้องรายชั่วโมง), Camera (กราฟรายกล้องและภาพจริงพร้อมกรอบ), Factors (ฝน, ประเภทถนน, PM2.5, เขต), Data & model (ผล QC และผลโมเดล) | `app/dashboard.py` |
 
 **ทำไมต้องใช้ teacher → student (self-training):** อาจารย์ไม่ให้ใช้ weight จาก midterm และกล้องชุด project
@@ -48,7 +49,6 @@
 | สัปดาห์ | งาน | ใคร |
 |---|---|---|
 | 3–9 พ.ย. | ผล student → รัน gold ใหม่ด้วยข้อมูล 61k ภาพ → เลือก conf | |
-| 3–9 พ.ย. | **Airflow DAG** (docker compose): ingest → QC → scrape → detect → aggregate | |
 | 10–23 พ.ย. | วิเคราะห์ DS: ช่วง peak, รูปแบบรายกล้อง (clustering), ผลของฝน, สัดส่วนมอเตอร์ไซค์ และปรับ dashboard | |
 | 24–30 พ.ย. | Insights + สไลด์ | |
 | 1–6 ธ.ค. | อัดวิดีโอ 15 นาที, README, โพสต์ใน Discord #project-showroom, ส่งงาน | |
