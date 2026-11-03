@@ -44,6 +44,20 @@
 4. **ค่า PCU** ที่ตั้งไว้เป็นค่าประมาณ ได้แก่ Car 1, Motorcycle 0.33, Bus 2, Truck 2.5, Tuktuk 0.75, Songthaew 1.5 ถ้ามีแหล่งอ้างอิงที่ดีกว่าช่วยบอกที
 5. **Admin:** ยืนยันกลุ่มใน myCourseVille แล้วหรือยัง (กำหนดส่งคือ 31 ต.ค.)
 
+## รูปและสไลด์
+
+* **รูปสำหรับสไลด์ 8 รูป** อยู่ใน [reports/figures/](../reports/figures/) เช่น architecture, Airflow DAG, self-training, domain shift, scraping, ตัวอย่าง pseudo-label,
+  กรอบที่ label เองเทียบกับกรอบของโมเดล และสรุป QC ทั้งหมดสร้างใหม่ได้ด้วย `PYTHONPATH=src python tools/make_figures.py`
+* **โครงสไลด์ 18 หน้า + เวลาพูดแต่ละหน้า (รวม 15 นาที)** อยู่ใน [docs/slides_outline.md](slides_outline.md) ในไฟล์บอกว่าแต่ละหน้าใช้รูปไหน
+  และมีรายการ 📸 รูปที่ต้องแคปหน้าจอเอง
+
+## งานที่เพื่อนเริ่มทำได้เลย (ไม่ต้องรอผล student)
+
+1. **ทำสไลด์ DE + DS (หน้า 1–12)** ใน Google Slides / Canva ตาม `docs/slides_outline.md` ใช้รูปจาก `reports/figures/`
+2. **หาแหล่งอ้างอิงค่า PCU** สำหรับถนนในไทย (กรมทางหลวง / งานวิจัย) ถ้าได้ค่าที่ต่างจากที่ตั้งไว้ แก้ตัวแปร `PCU` ใน `src/cctv/aggregate.py`
+3. **แคปหน้าจอ Airflow** (Graph / Grid / log ของ validate_gold) ต้องรัน `cd airflow && docker compose up -d --build` ก่อน แล้วเข้า http://localhost:8080 (admin / admin)
+4. **ร่างสคริปต์พูด** ของส่วนที่ตัวเองรับผิดชอบ
+
 ## ยังเหลือ (แผนถึง 6 ธ.ค.)
 
 | สัปดาห์ | งาน | ใคร |

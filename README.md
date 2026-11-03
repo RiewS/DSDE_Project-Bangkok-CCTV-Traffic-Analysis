@@ -3,7 +3,7 @@
 Turns raw Bangkok CCTV images (100 cameras, 25–31 Aug 2026, every 10 min, 61,319 images) into structured traffic data,
 analyses temporal / spatial patterns, and presents them in a dashboard.
 
-Progress summary for the team (Thai): [docs/progress_th.md](docs/progress_th.md)
+Progress summary for the team (Thai): [docs/progress_th.md](docs/progress_th.md) · Slide outline: [docs/slides_outline.md](docs/slides_outline.md) · Figures: [reports/figures/](reports/figures/)
 
 ## Pipeline status
 | Step | Module | Output | Status |
