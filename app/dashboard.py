@@ -81,7 +81,7 @@ if not (config.GOLD / 'cctv.duckdb').exists():
 h_all, cams, counts_all, qc = load()
 model = pd.read_parquet(config.SILVER / 'detections.parquet', columns=['model']).model.iloc[0] if (config.SILVER / 'detections.parquet').exists() else '?'
 
-st.title('Bangkok CCTV traffic, 25–31 Aug 2026')
+st.title('Bangkok CCTV traffic, 25–31 Aug 2026 · V2')
 st.caption(f'{cams.shape[0]} BMA cameras, a snapshot every ~10 minutes, 06:00–21:00. Vehicles detected by a YOLO26m model '
            f'trained for this project ({model}). A snapshot shows the vehicles *in view* (density, not flow).')
 

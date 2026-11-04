@@ -18,7 +18,8 @@ Progress summary for the team (Thai): [docs/progress_th.md](docs/progress_th.md)
 | Aggregate + enrich | `python -m cctv.aggregate <all_pred.parquet> --conf 0.2` | `data/silver/image_counts.parquet`, `data/gold/camera_hour.parquet`, `data/gold/cctv.duckdb`, [reports/gold_summary.md](reports/gold_summary.md) | done: student, conf 0.2, 60,221 images, 10,580 camera-hours |
 | DS analyses | `python -m cctv.analysis` | k-means camera clusters (daily traffic shape, k by silhouette), anomalous camera-hours (robust z), peak hours with camera-bootstrap CIs, rain effect (OLS with camera + hour + date fixed effects, clustered SE); `data/gold/camera_clusters.parquet`, `anomalies.parquet`, [reports/analysis.md](reports/analysis.md) | done (student data) |
 | Orchestration | Airflow DAG `cctv_pipeline` ([airflow/](airflow/dags/cctv_pipeline.py), how to run: [airflow/README.md](airflow/README.md)): `cd airflow && docker compose up -d --build` → http://localhost:8080 (local login admin / admin) | check_raw → ingest → qc; scrape ×3 → summary; get_predictions → evaluate; → aggregate → validate_gold (8 data-quality checks) → analyze | done, full run `student_full_1` passed (12 tasks) |
-| Dashboard | `streamlit run app/dashboard.py` | 6 tabs: overview, map, camera, patterns (clusters + anomalies), factors, data & model | done (student data) |
+| Dashboard V2 | `streamlit run app/dashboard.py` | 7 tabs: overview, **insights** (4 findings with the scraped data each uses), map, camera, patterns, factors, data & model | done (student data) |
+| Dashboard V1 | `streamlit run app/dashboard_v1.py --server.port 8502` | the original 6 tabs (git tag `v1`), kept for comparison | done |
 
 Run any step with `PYTHONPATH=src` from this folder (conda env `dsde`, see `requirements.txt`).
 
