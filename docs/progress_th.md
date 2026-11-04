@@ -92,7 +92,7 @@
 1. โหลดภาพ raw จาก [Google Drive](https://drive.google.com/drive/folders/1k2-KxXe4wbDmFGcGXI-pK7TdSXjBHTni?usp=sharing)
    แล้วแตกไฟล์ไว้ที่ `data/raw/cctv_images/` และ `data/raw/cctv_info.csv`
 2. `pip install -r requirements.txt` (Python 3.11 ขึ้นไป)
-3. **ทางที่ 1: Airflow (แนะนำ)** `cd airflow && docker compose up -d --build` → http://localhost:8080 (admin / admin) → Trigger DAG `cctv_pipeline`
+3. **ทางที่ 1: Airflow (แนะนำ, คู่มือละเอียด: [airflow/README.md](../airflow/README.md))** `cd airflow && docker compose up -d --build` → http://localhost:8080 (admin / admin) → Trigger DAG `cctv_pipeline`
    ด้วย config `{"conf": 0.2}` ระบบจะโหลดผล student จาก Kaggle ให้เอง (ต้องมี Kaggle token ที่ `~/.kaggle/`)
 4. **ทางที่ 2: รันทีละขั้น** (ตั้ง `PYTHONPATH=src` ก่อน):
    ```bash
