@@ -103,8 +103,8 @@
    python -m cctv.analysis
    streamlit run app/dashboard.py
    ```
-5. **ถ้าแค่อยากเปิด dashboard:** โหลด `data/gold/`, `data/bronze/images_qc.parquet` และ `data/silver/detections.parquet` จาก Drive
-   มาวางไว้ที่เดิม แล้วรัน `streamlit run app/dashboard.py`
+5. **ถ้าแค่อยากเปิด dashboard:** โหลด `cctv_project_outputs.zip` จาก [Drive](https://drive.google.com/drive/folders/1Nqz5PRFNuiPH359ddhSRVwZeoUTjGgte) แล้วแตกไฟล์ในโฟลเดอร์ project
+   จากนั้นรัน `streamlit run app/dashboard.py` (ไม่ต้องมีภาพ raw ยกเว้นตอนดูภาพ snapshot ในแท็บ Camera)
 
 **หมายเหตุ Windows:** ถ้า Docker Desktop เปิดไม่ขึ้นและขึ้น error ว่า `dockerInference` ให้ปิด Docker แล้วเปลี่ยนชื่อโฟลเดอร์
 `%LOCALAPPDATA%\Docker\run` เป็นชื่ออื่น (เช่น `run.old`) แล้วเปิด Docker ใหม่

@@ -21,7 +21,7 @@
 | A3 | **Insights 3–5 ข้อ** | 🔴 | S | ⏳ มีร่างแล้ว 5 ข้อ + ข้อจำกัด ใน `docs/insights_draft.md` **ช่วยอ่าน เลือก และตรวจว่าเข้าใจตรงกัน** |
 | A4 | **สไลด์ PDF** ตาม `docs/slides_outline.md` | 🔴 | M | ⏳ ยังไม่เริ่ม มีรูปครบแล้ว 16 รูป + ภาพแคป 4 ภาพ |
 | A5 | **วิดีโอ YouTube 15 นาที** (มี demo dashboard จริง) | 🔴 | M | ⏳ ยังไม่เริ่ม |
-| A6 | อัปโหลด `all_pred.parquet`, `best.pt` และ `data/gold/` ขึ้น Drive แล้วใส่ลิงก์ใน README | 🔴 | S | ⏳ ไฟล์อยู่ในเครื่อง ดูหัวข้อ "ไฟล์ที่ต้องอัปโหลด" ด้านล่าง |
+| A6 | อัปโหลด `cctv_project_outputs.zip` ขึ้น [Drive](https://drive.google.com/drive/folders/1Nqz5PRFNuiPH359ddhSRVwZeoUTjGgte) | 🔴 | S | ⏳ zip พร้อมแล้ว และใส่ลิงก์ใน README แล้ว เหลือแค่ลากไฟล์ขึ้น Drive |
 | A7 | แคปหน้าจอ dashboard ทั้ง 6 แท็บ (ข้อมูลจริง) + Airflow รอบ `student_full_1` + หน้า Kaggle ของ student ตอนเสร็จแล้ว | 🔴 | S | ⏳ |
 | A8 | ยืนยันกลุ่มใน MCV | 🔴 | S | ⚠️ เลยกำหนด 31 ต.ค. มาแล้ว |
 | A9 | โพสต์ใน Discord #project-showroom, ส่งใน MCV, เปลี่ยน repo GitHub เป็น Public | 🔴 | S | 6 ธ.ค. |
@@ -78,6 +78,9 @@
 | D5 | Unit test (pytest) สำหรับ `aggregate` / `qc` | 🟢 | S |
 
 ## ไฟล์ที่ต้องอัปโหลดขึ้น Drive (ไม่อยู่ใน git เพราะใหญ่เกินไป)
+
+ทุกไฟล์รวมไว้ใน `data/export/cctv_project_outputs.zip` (134 MB) แล้ว **อัปโหลดเข้าโฟลเดอร์ [DSDE_Project_CCTV_outputs](https://drive.google.com/drive/folders/1Nqz5PRFNuiPH359ddhSRVwZeoUTjGgte)**
+จากนั้นตั้งสิทธิ์โฟลเดอร์เป็น "Anyone with the link" (หรือแชร์ให้เพื่อน) ถ้าอยากใช้ทั้งหมด ให้แตก zip ในโฟลเดอร์ project
 
 | ไฟล์ในเครื่อง | ขนาด | คืออะไร |
 |---|---|---|

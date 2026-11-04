@@ -68,6 +68,7 @@ DuckDB views: `v_hourly_profile`, `v_camera_peaks`, `v_rain_effect`, `v_district
 PCU weights are an assumption: Car/Van/Pickup 1, Motorcycle 0.33, Bus 2, Truck 2.5, Tuktuk 0.75, Songthaew 1.5.
 
 ## Data
+* Model weights, predictions and gold tables: **[Drive: DSDE_Project_CCTV_outputs](https://drive.google.com/drive/folders/1Nqz5PRFNuiPH359ddhSRVwZeoUTjGgte)** → `cctv_project_outputs.zip`, unzip inside the project folder (134 MB)
 * Raw images: download from **[Google Drive](https://drive.google.com/drive/folders/1k2-KxXe4wbDmFGcGXI-pK7TdSXjBHTni?usp=sharing)**
   and put them at `data/raw/cctv_images/<camera_id>/*.jpg` and `data/raw/cctv_info.csv` (not in git, 1.6 GB)
 * External sources: Open-Meteo (weather, air quality), OpenStreetMap (roads, districts), Wikipedia (district population).
