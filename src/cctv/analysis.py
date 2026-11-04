@@ -1,5 +1,6 @@
 """DS analyses on the gold layer: camera clustering (k-means on daily traffic shape), anomalous camera-hours,
-and (cctv.effects) peak hours with bootstrap CIs and the rain effect (fixed-effects regression).
+(cctv.effects) peak hours with bootstrap CIs and the rain effect (fixed-effects regression), and (cctv.discoveries)
+commuter vs leisure cameras, rain effect by time of day and the shared citywide pattern ("virtual sensors").
 
   python -m cctv.analysis [--include-low-coverage]
      -> data/gold/camera_clusters.parquet, cluster_profiles.parquet, anomalies.parquet (+ DuckDB tables)
@@ -9,9 +10,10 @@ Clustering: each camera is described by its weekday traffic *shape*, the mean re
 divided by the camera's own mean (so a busy and a quiet road with the same rhythm fall in the same cluster).
 k is chosen by the silhouette score (k = 2..6); clusters are named from their profile (morning / evening peak ...).
 
-Anomalies: a camera-hour is compared with the same camera at the same hour of day on the other days
-(robust z = (PCU - median) / (1.4826 * MAD)). |z| >= 3.5 with enough snapshots is flagged, together with the
-weather at that time, so a rainy-hour drop or an unusual jam can be looked at in the dashboard.
+Anomalies: a camera-hour is compared with the same camera at the same hour of day on the other days of the same
+type (weekday / weekend), robust z = (PCU - median) / (1.4826 * MAD). |z| >= 3.5 is flagged, together with the
+weather at that time, so a rainy-hour drop or an unusual jam can be looked at in the dashboard. The baseline needs
+>= MIN_DAYS days of the same type, so with one week of data only weekdays (5 days) are checked, not the weekend (2 days).
 """
 import argparse
 import sys
@@ -22,7 +24,7 @@ import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_samples, silhouette_score
 
-from cctv import config, effects
+from cctv import config, discoveries, effects
 
 HOURS = list(range(6, 21))
 MIN_HOURS = 10            # a camera needs a weekday value for at least 10 of the 15 hours to be clustered
@@ -79,13 +81,16 @@ def cluster_cameras(shape):
 
 def anomalies(h):
     h = h.copy()
-    g = h.groupby(['camera_id', 'hour']).mean_pcu
+    # baseline = the same camera, same hour AND same day type (weekday / weekend): comparing a Tuesday with a Sunday
+    # would flag every weekday as "busier" and every Sunday as "quieter"
+    g = h.groupby(['camera_id', 'hour', 'is_weekend']).mean_pcu
     h['baseline'] = g.transform('median')
     h['mad'] = g.transform(lambda s: (s - s.median()).abs().median())
     h['n_days'] = g.transform('size')
     # MAD floor: 10% of the baseline (at least 0.5 PCU), so very steady camera-hours are not flagged for tiny changes
     scale = 1.4826 * np.maximum(h['mad'], np.maximum(0.1 * h.baseline, 0.5))
     h['robust_z'] = ((h.mean_pcu - h.baseline) / scale).round(2)
+    h.loc[h.n_days < MIN_DAYS, 'robust_z'] = np.nan      # too few same-type days (a week has only 2 weekend days)
     a = h[(h.robust_z.abs() >= Z_THRESHOLD) & (h.n_days >= MIN_DAYS)].copy()
     a['direction'] = np.where(a.robust_z > 0, 'busier than usual', 'quieter than usual')
     cols = ['camera_id', 'date', 'hour', 'ts_hour', 'mean_pcu', 'baseline', 'robust_z', 'direction', 'n_images',
@@ -121,7 +126,7 @@ def figures(prof, clusters, cams, anom, h):
     fig.savefig(out / '13_camera_clusters.png', dpi=200, bbox_inches='tight'); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(14, 4.6))
-    ax.set_title(f'Anomalous camera-hours: |robust z| >= {Z_THRESHOLD} vs the same camera and hour on other days',
+    ax.set_title(f'Anomalous camera-hours: |robust z| >= {Z_THRESHOLD} vs the same camera and hour on other weekdays',
                  loc='left', fontsize=15, weight='bold')
     ax.scatter(h.ts_hour, h.robust_z.clip(-12, 12), s=6, color='#c9c8c2', label='all camera-hours')
     busy, quiet = anom[anom.robust_z > 0], anom[anom.robust_z < 0]
@@ -147,7 +152,7 @@ def main(argv=None):
     with duckdb.connect(str(config.GOLD / 'cctv.duckdb')) as con:
         for name, df in {'camera_clusters': clusters, 'cluster_profiles': prof, 'anomalies': anom}.items():
             con.register('_df', df); con.execute(f'CREATE OR REPLACE TABLE {name} AS SELECT * FROM _df'); con.unregister('_df')
-        effect_lines = effects.run(h, con)
+        effect_lines = effects.run(h, con) + discoveries.run(h, cams, con)
     figures(prof, clusters, cams, anom, hz)
 
     summary = clusters.groupby('cluster_name').agg(cameras=('camera_id', 'size'), silhouette=('silhouette', 'mean'),
@@ -159,7 +164,8 @@ def main(argv=None):
              summary.round(3).to_markdown(index=False), '',
              '![clusters](figures/13_camera_clusters.png)', '',
              '## Anomalous camera-hours', '',
-             f'* robust z against the same camera and hour of day on the other days (>= {MIN_DAYS} days); flagged if |z| >= {Z_THRESHOLD}',
+             f'* robust z against the same camera and hour of day on the other days of the same type (weekday / weekend, >= {MIN_DAYS} days); '
+             f'flagged if |z| >= {Z_THRESHOLD}. Weekend camera-hours are not checked (only 2 weekend days, baseline needs {MIN_DAYS}).',
              f'* camera-hours checked: {int((hz.n_days >= MIN_DAYS).sum()):,} | flagged: **{len(anom)}** '
              f'({(anom.robust_z > 0).sum()} busier, {(anom.robust_z < 0).sum()} quieter)',
              f'* share raining when flagged: busier {rain.get("busier than usual", float("nan")):.0%}, quieter {rain.get("quieter than usual", float("nan")):.0%} '

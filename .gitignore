@@ -7,3 +7,4 @@ __pycache__/
 airflow/logs/
 labeling/eval_set/images/
 .claude/
+.venv/

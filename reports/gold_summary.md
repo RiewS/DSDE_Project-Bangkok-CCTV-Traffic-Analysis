@@ -46,8 +46,8 @@
 
 | is_raining   |   camera_hours |   rel_index |   share_motorcycle |
 |:-------------|---------------:|------------:|-------------------:|
-| False        |           6627 |       0.564 |              0.273 |
 | True         |           3498 |       0.599 |              0.245 |
+| False        |           6627 |       0.564 |              0.273 |
 
 ## Top 10 cameras at the weekday evening peak (v_camera_peaks)
 

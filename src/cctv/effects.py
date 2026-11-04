@@ -28,12 +28,12 @@ def _boot(mat, rng):
     return np.stack([np.nanmean(mat[i], axis=0) for i in idx])
 
 
-def peak_hours(h):
+def peak_hours(h, col='rel_index'):
     rng = np.random.default_rng(SEED)
     h = h.assign(day_type=np.where(h.is_weekend, 'weekend', 'weekday'))
     rows, peaks, mats = [], [], {}
     for dt, g in h.groupby('day_type'):
-        mat = g.groupby(['camera_id', 'hour']).rel_index.mean().unstack().reindex(columns=range(6, 21))
+        mat = g.groupby(['camera_id', 'hour'])[col].mean().unstack().reindex(columns=range(6, 21))
         mats[dt] = mat
         reps = _boot(mat.values, rng)
         mean = np.nanmean(mat.values, axis=0)
@@ -140,6 +140,7 @@ def run(h, con):
         sig = gap[gap.significant]
         lines += [f'* weekday − weekend gap: CI excludes 0 at hours {sig.hour.tolist() or "none"}; '
                   f'largest gap {gap.weekday_minus_weekend.max():+.3f} at {int(gap.loc[gap.weekday_minus_weekend.idxmax(), "hour"])}:00', '']
-    lines += ['![peaks](figures/15_peak_hours.png)', '', '## C3 Rain effect (OLS with camera + hour + date fixed effects, SE clustered by camera)', '',
+    lines += ['![peaks](figures/15_peak_hours.png)', '']
+    lines += ['## C3 Rain effect (OLS with camera + hour + date fixed effects, SE clustered by camera)', '',
               rain.to_markdown(index=False) if len(rain) else '(not enough rainy camera-hours)', '', '![rain](figures/16_rain_effect.png)']
     return lines

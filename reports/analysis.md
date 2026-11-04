@@ -14,24 +14,24 @@
 
 ## Anomalous camera-hours
 
-* robust z against the same camera and hour of day on the other days (>= 4 days); flagged if |z| >= 3.5
-* camera-hours checked: 10,125 | flagged: **138** (100 busier, 38 quieter)
-* share raining when flagged: busier 36%, quieter 37% (all camera-hours: 35%)
+* robust z against the same camera and hour of day on the other days of the same type (weekday / weekend, >= 4 days); flagged if |z| >= 3.5. Weekend camera-hours are not checked (only 2 weekend days, baseline needs 4).
+* camera-hours checked: 7,096 | flagged: **88** (72 busier, 16 quieter)
+* share raining when flagged: busier 36%, quieter 56% (all camera-hours: 35%)
 
 ### Top 10
 
-|   camera_id | date       |   hour |   mean_pcu |   baseline |   robust_z | direction         |   n_images |   mean_total |   precipitation | is_raining   | district_en                   | road_class   |
-|------------:|:-----------|-------:|-----------:|-----------:|-----------:|:------------------|-----------:|-------------:|----------------:|:-------------|:------------------------------|:-------------|
-|         913 | 2026-08-28 |     18 |     15.233 |      5.758 |      11.1  | busier than usual |          6 |       15.333 |             0   | False        | Samphanthawong District       | primary      |
-|         556 | 2026-08-28 |     15 |     12.578 |      3.658 |      10.37 | busier than usual |          6 |       12.667 |             2.6 | True         | Dusit District                | secondary    |
-|         224 | 2026-08-31 |     19 |     27.84  |      9.235 |       9.34 | busier than usual |          6 |       30.833 |             0.9 | True         | Chatuchak District            | primary      |
-|         170 | 2026-08-31 |     17 |     14.798 |      4.692 |       8.54 | busier than usual |          6 |       15.833 |             0.5 | True         | Phaya Thai District           | primary      |
-|        1368 | 2026-08-28 |     18 |     12.637 |      5.582 |       8.52 | busier than usual |          6 |       11.5   |             0   | False        | Dusit District                | secondary    |
-|         228 | 2026-08-29 |     10 |     15.557 |      7.14  |       7.95 | busier than usual |          6 |       15.667 |             0.2 | False        | Pom Prap Sattru Phai District | tertiary     |
-|         556 | 2026-08-28 |     19 |      7.273 |      1.775 |       7.42 | busier than usual |          6 |        8     |             0   | False        | Dusit District                | secondary    |
-|         224 | 2026-08-28 |     19 |     24.01  |      9.235 |       7.42 | busier than usual |          6 |       26.5   |             0   | False        | Chatuchak District            | primary      |
-|         556 | 2026-08-28 |     16 |     10.105 |      4.692 |       7.3  | busier than usual |          6 |       10.5   |             0.6 | True         | Dusit District                | secondary    |
-|        1076 | 2026-08-28 |     16 |     19.577 |      9.518 |       7.13 | busier than usual |          6 |       19.167 |             0.7 | True         | Thon Buri District            | primary      |
+|   camera_id | date       |   hour |   mean_pcu |   baseline |   robust_z | direction         |   n_images |   mean_total |   precipitation | is_raining   | district_en             | road_class   |
+|------------:|:-----------|-------:|-----------:|-----------:|-----------:|:------------------|-----------:|-------------:|----------------:|:-------------|:------------------------|:-------------|
+|         224 | 2026-08-31 |     19 |     27.84  |      9.79  |      12.44 | busier than usual |          6 |       30.833 |             0.9 | True         | Chatuchak District      | primary      |
+|         556 | 2026-08-28 |     15 |     12.578 |      3.658 |      12.03 | busier than usual |          6 |       12.667 |             2.6 | True         | Dusit District          | secondary    |
+|         224 | 2026-08-28 |     19 |     24.01  |      9.79  |       9.8  | busier than usual |          6 |       26.5   |             0   | False        | Chatuchak District      | primary      |
+|         118 | 2026-08-31 |     13 |     14.78  |      6.148 |       9.47 | busier than usual |          6 |       23.833 |             2.2 | True         | Din Daeng District      | primary      |
+|         619 | 2026-08-28 |     16 |      9.16  |      3.165 |       8.09 | busier than usual |          6 |        9.833 |             0.7 | True         | Pathum Wan District     | primary      |
+|         913 | 2026-08-28 |     17 |     21.615 |      7.632 |       7.88 | busier than usual |          6 |       23.333 |             0.1 | False        | Samphanthawong District | primary      |
+|        1368 | 2026-08-28 |     18 |     12.637 |      5.87  |       7.78 | busier than usual |          6 |       11.5   |             0   | False        | Dusit District          | secondary    |
+|         556 | 2026-08-28 |     16 |     10.105 |      4.545 |       7.5  | busier than usual |          6 |       10.5   |             0.6 | True         | Dusit District          | secondary    |
+|         556 | 2026-08-28 |     19 |      7.273 |      1.718 |       7.49 | busier than usual |          6 |        8     |             0   | False        | Dusit District          | secondary    |
+|        1070 | 2026-08-25 |     16 |     19.21  |      9.27  |       7.23 | busier than usual |          6 |       20.167 |             2.8 | True         | Chatuchak District      | primary      |
 
 ![anomalies](figures/14_anomalies.png)
 
@@ -70,3 +70,292 @@
 | bus/truck share  | share_heavy      | heavy (>5 mm)        |  -0.0095 |  -0.0174 |   -0.0015 |    0.0198 |           -0.1611 |            10108 |        65 |
 
 ![rain](figures/16_rain_effect.png)
+
+## D1 Commuter corridors vs leisure destinations (weekend PCU / weekday PCU, 09-17 h)
+
+* weekday baseline = Mon, Tue, Wed, Thu (Friday 28 Aug left out); weekend = Sat + Sun, **one weekend only**
+* median ratio 0.89; busier on weekends: 15 cameras; commuter corridors (< 0.7): 6; in between: 79
+
+### Busier on weekends
+
+|   camera_id | location_en                                                 | district_en                   |   weekday_pcu |   weekend_ratio |   sat_ratio |   sun_ratio |
+|------------:|:------------------------------------------------------------|:------------------------------|--------------:|----------------:|------------:|------------:|
+|         301 | Aoo Tong Nok Intersection                                   | Dusit District                |         5.372 |           1.266 |       1.292 |       1.24  |
+|         239 | Footbridge near Triamudomsuksa School on Phayathai Road     | Pathum Wan District           |         6.077 |           1.161 |       1.049 |       1.273 |
+|         176 | Footbridge in front of Chatuchak Park on Phahon Yothin Road | Chatuchak District            |         7.55  |           1.122 |       1.165 |       1.08  |
+|         619 | Pathum Wan  Intersection                                    | Pathum Wan District           |         2.284 |           1.122 |       0.934 |       1.31  |
+|         228 | In front of Klang Hospital on Luang Road                    | Pom Prap Sattru Phai District |         8.302 |           1.081 |       1.436 |       0.726 |
+|         556 | Vajira Intersection                                         | Dusit District                |         4.192 |           1.041 |       0.818 |       1.264 |
+|        1103 | 17/5000 Ratchada-Ratchaphruek Intersection                  | Thon Buri District            |        18.425 |           1.03  |       1.081 |       0.978 |
+|         411 | Phra Athit Road                                             | Phra Nakhon District          |         4.966 |           1.028 |       1.023 |       1.034 |
+|         395 | Sao Chingcha Intersection                                   | Phra Nakhon District          |        11.141 |           1.021 |       1.107 |       0.934 |
+|         256 | Footbridge near Soi Phetchaburi 27 on Phetchaburi Road      | Ratchathewi District          |        18.34  |           1.012 |       1.21  |       0.813 |
+
+### Most commuter-only
+
+|   camera_id | location_en                                                                                               | district_en          |   weekday_pcu |   weekend_ratio |   sat_ratio |   sun_ratio |
+|------------:|:----------------------------------------------------------------------------------------------------------|:---------------------|--------------:|----------------:|------------:|------------:|
+|         196 | Footbridge in front of Makro on Narathiwas Road                                                           | Sathon District      |         8.305 |           0.55  |       0.608 |       0.493 |
+|         206 | Footbridge near Soi Narathiwas 20 on Narathiwas Road                                                      | Yan Nawa District    |         5.546 |           0.579 |       0.446 |       0.712 |
+|        1361 | In front of The Bank of Thailand: BOT on Sam Sen Road                                                     | Phra Nakhon District |         7.451 |           0.634 |       0.62  |       0.648 |
+|         141 | Footbridge in front of PTT Public Company Limited near Soi Vibhavadi Rangsit 11 on Vibhavadi Rangsit Road | Chatuchak District   |         9.408 |           0.646 |       0.64  |       0.652 |
+|         170 | Footbridge near  Nawati Somdet Ya Hospital on Phahon Yothin Road                                          | Phaya Thai District  |         3.315 |           0.671 |       0.666 |       0.675 |
+|        1063 | Opposite Chitralada Palace                                                                                | Dusit District       |         3.878 |           0.689 |       0.862 |       0.517 |
+|         188 | Footbridge near Soi Rama 3 Soi68 on Rama 3 Road                                                           | Yan Nawa District    |        14.633 |           0.703 |       0.829 |       0.577 |
+|        1368 | Lan Phra Rup Intersection                                                                                 | Dusit District       |         9.58  |           0.712 |       0.859 |       0.564 |
+|          18 | Saphan Daeng Intersection                                                                                 | Dusit District       |        11.982 |           0.735 |       0.837 |       0.633 |
+|         158 | Footbridge near Soi Charoen Nakhon 46 on Charoen Nakhon Road                                              | Khlong San District  |        13.268 |           0.739 |       0.8   |       0.678 |
+
+## D2 Rain effect by time of day (OLS, camera + hour + date fixed effects, SE clustered by camera)
+
+| block   |   effect |   ci_low |   ci_high |   p_value |   relative_to_dry |   n_rainy |   n_camera_hours |
+|:--------|---------:|---------:|----------:|----------:|------------------:|----------:|-----------------:|
+| 06-10 h |  -0.0057 |  -0.0209 |    0.0094 |    0.4588 |           -0.0099 |       519 |             3179 |
+| 11-15 h |  -0.0219 |  -0.0316 |   -0.0121 |    0      |           -0.033  |      1756 |             3471 |
+| 16-19 h |  -0.0153 |  -0.0308 |    0.0002 |    0.0532 |           -0.0281 |      1126 |             2781 |
+| 20-21 h |  -0.094  |  -0.1174 |   -0.0705 |    0      |           -0.3366 |        97 |              694 |
+
+* the weather comes from 9 grid cells for 100 cameras, so rain is measured coarsely and the true effect is probably larger
+* 20-21 h: the detector is weaker after dark and in rain, so that estimate mixes traffic and detection
+
+## D3 One shared citywide pattern
+
+| scope           | pattern   |   variance_explained |
+|:----------------|:----------|---------------------:|
+| all hours 06-20 | pattern 1 |               0.4884 |
+| all hours 06-20 | pattern 2 |               0.1001 |
+| all hours 06-20 | pattern 3 |               0.0486 |
+| all hours 06-20 | pattern 4 |               0.0299 |
+| all hours 06-20 | pattern 5 |               0.0194 |
+| daytime 06-17   | pattern 1 |               0.3303 |
+| daytime 06-17   | pattern 2 |               0.0928 |
+| daytime 06-17   | pattern 3 |               0.0745 |
+| daytime 06-17   | pattern 4 |               0.0368 |
+| daytime 06-17   | pattern 5 |               0.0276 |
+
+Predicting each camera from the top-k patterns of the other cameras, tested on days held out (leave-one-day-out R2):
+
+| scope           |   patterns_used |   median_r2 |   share_cameras_r2_above_0.5 |
+|:----------------|----------------:|------------:|-----------------------------:|
+| all hours 06-20 |               1 |       0.5   |                         0.5  |
+| all hours 06-20 |               2 |       0.574 |                         0.67 |
+| all hours 06-20 |               3 |       0.612 |                         0.75 |
+| all hours 06-20 |               5 |       0.618 |                         0.79 |
+| all hours 06-20 |               8 |       0.621 |                         0.73 |
+| daytime 06-17   |               1 |       0.295 |                         0.11 |
+| daytime 06-17   |               2 |       0.324 |                         0.23 |
+| daytime 06-17   |               3 |       0.412 |                         0.33 |
+| daytime 06-17   |               5 |       0.428 |                         0.3  |
+| daytime 06-17   |               8 |       0.413 |                         0.39 |
+
+### Cameras least like the others (daytime, 3 patterns)
+
+|   camera_id | location_en                                                 | district_en          |   r2_3_patterns_all_hours |   r2_3_patterns_daytime |
+|------------:|:------------------------------------------------------------|:---------------------|--------------------------:|------------------------:|
+|         500 | Pra Tu Num Intersection                                     | Ratchathewi District |                     0.441 |                  -0.001 |
+|         301 | Aoo Tong Nok Intersection                                   | Dusit District       |                     0.552 |                   0.003 |
+|          32 | Bang Yi Rue Intersection  on Phetkasem Road                 | Thon Buri District   |                     0.438 |                   0.019 |
+|         939 |                                                             | Bang Kapi District   |                     0.318 |                   0.026 |
+|         239 | Footbridge near Triamudomsuksa School on Phayathai Road     | Pathum Wan District  |                     0.094 |                   0.032 |
+|         619 | Pathum Wan  Intersection                                    | Pathum Wan District  |                     0.044 |                   0.053 |
+|         576 | Bang Lamphu Intersection                                    | Phra Nakhon District |                     0.458 |                   0.137 |
+|         177 | Footbridge in front of Chatuchak Park on Phahon Yothin Road | Chatuchak District   |                     0.093 |                   0.148 |
+
+## D4 Tidal flow in close camera pairs: tested and REJECTED
+
+* idea: two cameras < 150 m apart are usually the two directions of one road, so the busier side should swap between morning (06-09 h) and evening (16-19 h)
+* first look (not valid): the same morning-minus-evening sign on all 4 weekdays for 10 of 21 close pairs, judged against a 12.5% per-pair chance level
+* placebo over all 4,753 camera pairs: **54%** keep the same sign on every weekday and **40%** also flip, so any two cameras have a stable morning/evening difference; 12.5% was the wrong chance level
+* close pairs (n = 21): tide rate 43%; pairs > 3 km apart: 41%. Median tide size 0.09 for close pairs vs 0.19 for far pairs
+* a real tide would make the two sides opposite (one evening-heavy, one morning-heavy): 38% of close pairs have opposite tilt vs 51% of random pairs; correlation of the two sides' tilt = +0.53 (positive: neighbours share their rhythm); permutation p for "more opposite than random" = 0.91
+* conclusion: **no tidal-flow signal beyond chance in this data**; neighbouring cameras tend to share their morning/evening tilt. The earlier dashboard section and insight were withdrawn
+
+## D5 Friday 28 Aug: the afternoon surge vs weather and road type
+
+### Ratio to the same camera at the same hour on Mon-Thu (daytime camera-hours)
+
+| kind               | day        |   06-09 |   10-13 |   14-16 |   17-20 |
+|:-------------------|:-----------|--------:|--------:|--------:|--------:|
+| busier on weekends | Fri 28 Aug |    0.96 |    1.13 |    1.4  |    1.24 |
+| busier on weekends | Sat 29 Aug |    0.87 |    1.16 |    1.08 |    0.86 |
+| busier on weekends | Sun 30 Aug |    0.85 |    1.08 |    1.04 |    0.96 |
+| commuter corridor  | Fri 28 Aug |    0.94 |    1.04 |    1.28 |    1.08 |
+| commuter corridor  | Sat 29 Aug |    0.56 |    0.87 |    0.74 |    0.54 |
+| commuter corridor  | Sun 30 Aug |    0.54 |    0.77 |    0.7  |    0.41 |
+| in between         | Fri 28 Aug |    0.99 |    1.03 |    1.09 |    1.13 |
+| in between         | Sat 29 Aug |    0.75 |    1.02 |    0.84 |    0.78 |
+| in between         | Sun 30 Aug |    0.61 |    0.88 |    0.81 |    0.68 |
+
+### Citywide index at 14-16 h, with the share of cameras raining
+
+| day        |   index |   rain_share |
+|:-----------|--------:|-------------:|
+| Tue 25 Aug |   0.706 |        0.816 |
+| Wed 26 Aug |   0.696 |        0.184 |
+| Thu 27 Aug |   0.66  |        0.077 |
+| Fri 28 Aug |   0.771 |        1     |
+| Sat 29 Aug |   0.587 |        1     |
+| Sun 30 Aug |   0.557 |        0.783 |
+| Mon 31 Aug |   0.678 |        1     |
+
+### Friday vs weekday afternoons with similar rain (14-16 h, per camera)
+
+| reference                              | reference_days   |   reference_index |   friday_index |   friday_vs_reference |   ci_low |   ci_high |   share_cameras_higher |   cameras |
+|:---------------------------------------|:-----------------|------------------:|---------------:|----------------------:|---------:|----------:|-----------------------:|----------:|
+| wet weekdays (≥80% of cameras raining) | Tue 25, Mon 31   |             0.692 |          0.772 |                 0.135 |    0.08  |     0.189 |                   0.72 |       100 |
+| dry-ish weekdays (< 80% raining)       | Wed 26, Thu 27   |             0.678 |          0.772 |                 0.162 |    0.107 |     0.217 |                   0.8  |       100 |
+
+* one Friday only: this separates the day from the weather, not "Fridays" from "this particular day" (payday, an event, or a weekly habit all fit)
+* the fire at Khlong Thom started after the data ends (about 20:45), so it cannot explain a surge that builds from 15:00
+
+## D6 Weekdays are a motorcycle city, weekends a car city (weekend / weekday, same camera, 09-17 h, Friday 28 Aug left out)
+
+| group                 |   all weather |   dry hours only |   Saturday only |   Sunday only |
+|:----------------------|--------------:|-----------------:|----------------:|--------------:|
+| cars / vans / pickups |          0.97 |             0.97 |            0.98 |          0.91 |
+| motorcycles           |          0.71 |             0.76 |            0.74 |          0.68 |
+| buses / trucks        |          0.65 |             0.68 |            0.79 |          0.52 |
+| all vehicles (PCU)    |          0.89 |             0.91 |            0.93 |          0.82 |
+
+* cars / vans / pickups: 0.97 (90% interval over cameras 0.92 to 0.98, 100 cameras)
+* motorcycles: 0.71 (90% interval over cameras 0.70 to 0.73, 100 cameras)
+* buses / trucks: 0.65 (90% interval over cameras 0.61 to 0.69, 100 cameras)
+* all vehicles (PCU): 0.89 (90% interval over cameras 0.87 to 0.90, 100 cameras)
+* motorcycles fall more than cars at **91%** of cameras (Wilcoxon p = 4.6e-16); median gap 0.24
+* motorcycle share of vehicles in view: weekdays 26.6% to 27.5%, weekend 21.8% to 22.1%
+* the drop does not come from rain (dry-hours-only row) and holds on both Saturday and Sunday; one weekend only
+* the detector finds only about 17% of motorcycles at IoU 0.5 (AP@50), but it misses the same share on weekdays and weekends in daytime, and denser weekday traffic hides more of them, so the true gap is if anything larger
+
+### Where motorcycles drop most: scraped OSM data (offices, retail and food within 300 m, lanes; road-class dummies included)
+
+| term                           |    coef |   ci_low |   ci_high |   p_value |   n |
+|:-------------------------------|--------:|---------:|----------:|----------:|----:|
+| offices within 300 m (log)     | -0.036  |  -0.0773 |    0.0053 |    0.0879 |  74 |
+| retail within 300 m (log)      |  0.023  |  -0.0558 |    0.1018 |    0.5671 |  74 |
+| food places within 300 m (log) | -0.0225 |  -0.1074 |    0.0625 |    0.6043 |  74 |
+| lanes (per extra lane)         | -0.0529 |  -0.0929 |   -0.013  |    0.0094 |  74 |
+
+* R2 = 0.17: the scraped attributes explain little of the variation; the drop is nearly universal. Median ratios by road class:
+
+| road_class   |   car_ratio |   moto_ratio |   heavy_ratio |   cameras |
+|:-------------|------------:|-------------:|--------------:|----------:|
+| motorway     |        0.97 |         0.66 |          0.66 |         4 |
+| primary      |        0.98 |         0.73 |          0.61 |        56 |
+| secondary    |        0.89 |         0.71 |          0.77 |        32 |
+| tertiary     |        0.99 |         0.71 |          1.01 |         5 |
+| trunk        |        1.01 |         0.79 |          0.61 |         3 |
+
+## D7 The weekday evening peak: how sharp, how robust, and what the scraped data says
+
+* weekday index at 17:00 = 0.770 (all weekdays), 0.746 (without Friday); midday plateau 11-14 h = 0.670 / 0.667; so the evening peak is **+15% / +12%** above the midday plateau
+* morning: index 0.638 to 0.678 for 07-10 h, no distinct peak
+
+| date       | day        |   peak_hour_15_20 |   index_16 |   index_17 |   rain_share_17h |   rain_share_15_17h |   cameras |
+|:-----------|:-----------|------------------:|-----------:|-----------:|-----------------:|--------------------:|----------:|
+| 2026-08-25 | Tue 25 Aug |                16 |      0.732 |      0.694 |            0     |               0.602 |       100 |
+| 2026-08-26 | Wed 26 Aug |                17 |      0.705 |      0.759 |            0     |               0.007 |       100 |
+| 2026-08-27 | Thu 27 Aug |                17 |      0.685 |      0.787 |            0.96  |               0.394 |        99 |
+| 2026-08-28 | Fri 28 Aug |                17 |      0.843 |      0.867 |            0     |               0.667 |       100 |
+| 2026-08-31 | Mon 31 Aug |                17 |      0.698 |      0.743 |            0.788 |               0.929 |       100 |
+
+* the peak is at 17:00 on 4 of 5 weekdays, on rainy afternoons (share of cameras raining at 17 h: Tue 0%, Wed 0%, Thu 96%, Fri 0%, Mon 79%) and dry ones alike
+
+### Do the scraped attributes separate the 23 evening-peak cameras from the rest? (Mann-Whitney)
+
+| variable            |   evening_peak_median |   other_median |   p_value |   n_evening |
+|:--------------------|----------------------:|---------------:|----------:|------------:|
+| lanes               |                   3.5 |              4 |     0.978 |          16 |
+| retail POIs         |                   8   |              7 |     0.997 |          23 |
+| food POIs           |                   6   |              6 |     0.944 |          23 |
+| office POIs         |                   1   |              1 |     0.798 |          23 |
+| district population |              119708   |          78175 |     0.052 |          23 |
+
+* no scraped road, POI or district attribute is significant at 5%
+* most evening-peak-heavy district: Chatuchak District (8 of 16 cameras), Fisher p = 0.009, 0.12 after correcting for the 13 districts tested (not significant)
+
+## D8 What the scraped data says about commuter corridors vs leisure destinations
+
+### The 15 cameras busier on weekends vs all others (scraped OSM POIs within 300 m, lanes)
+
+| variable   |   group_median |   rest_median |   p_value |   n_group |   spearman_with_weekend_ratio |   spearman_p |   n_with_data |
+|:-----------|---------------:|--------------:|----------:|----------:|------------------------------:|-------------:|--------------:|
+| retail     |             15 |             7 |     0.162 |        15 |                         0.122 |        0.228 |           100 |
+| food       |             12 |             5 |     0.066 |        15 |                         0.144 |        0.154 |           100 |
+| market     |              0 |             0 |     0.967 |        15 |                        -0.003 |        0.974 |           100 |
+| lodging    |              1 |             1 |     0.248 |        15 |                         0.08  |        0.428 |           100 |
+| nightlife  |              0 |             0 |     0.337 |        15 |                         0.035 |        0.728 |           100 |
+| office     |              1 |             1 |     0.816 |        15 |                        -0.116 |        0.252 |           100 |
+| lanes      |              3 |             4 |     0.273 |         9 |                        -0.369 |        0.001 |            74 |
+
+### The 6 commuter corridors vs all others
+
+| variable   |   group_median |   rest_median |   p_value |   n_group |   spearman_with_weekend_ratio |   spearman_p |   n_with_data |
+|:-----------|---------------:|--------------:|----------:|----------:|------------------------------:|-------------:|--------------:|
+| retail     |            5   |             8 |     0.705 |         6 |                         0.122 |        0.228 |           100 |
+| food       |            4.5 |             6 |     0.994 |         6 |                         0.144 |        0.154 |           100 |
+| market     |            0   |             0 |     0.567 |         6 |                        -0.003 |        0.974 |           100 |
+| lodging    |            0.5 |             1 |     0.57  |         6 |                         0.08  |        0.428 |           100 |
+| nightlife  |            0   |             0 |     0.547 |         6 |                         0.035 |        0.728 |           100 |
+| office     |            2   |             1 |     0.278 |         6 |                        -0.116 |        0.252 |           100 |
+| lanes      |            5   |             3 |     0.013 |         3 |                        -0.369 |        0.001 |            74 |
+
+* POIs explain little: food places are the closest to significant for leisure cameras (median 12 vs 5 within 300 m, p = 0.07)
+* the clearest marker is road width: Spearman -0.37 between lanes and the weekend ratio (p = 0.001, 74 cameras with OSM lane data); only 3 of the 6 commuter corridors have lane data, so the corridor-vs-rest test on lanes is thin
+* with one weekend and 15 / 6 cameras, treat these as hints, not proof
+
+## D9 What do the scraped data explain? (weather, air quality, OSM roads and POIs, district population)
+
+### 9a. Does scraped weather or air quality help predict a camera-hour on an unseen day? (baseline = same camera, hour and day type on the other days; linear model on the leftover, leave-one-day-out)
+
+| feature_set                                        | scope                   |   mse_improvement_pct |   in_sample_r2_pct |   baseline_rmse |   camera_hours |
+|:---------------------------------------------------|:------------------------|----------------------:|-------------------:|----------------:|---------------:|
+| rain (yes / no)                                    | weekdays without Friday |                -1.219 |              0.461 |           0.153 |           5651 |
+| rain + millimetres                                 | weekdays without Friday |                -1.579 |              0.488 |           0.153 |           5651 |
+| all weather (+ temperature, humidity, cloud, wind) | weekdays without Friday |                -4.167 |              1.173 |           0.153 |           5651 |
+| air quality only (PM2.5, NO2, CO)                  | weekdays without Friday |                -5.081 |              1.335 |           0.153 |           5651 |
+| weather + air quality                              | weekdays without Friday |                -4.896 |              2.08  |           0.153 |           5651 |
+| rain (yes / no)                                    | all days                |                -1.969 |              0.103 |           0.166 |          10112 |
+| rain + millimetres                                 | all days                |                -2.184 |              0.103 |           0.166 |          10112 |
+| all weather (+ temperature, humidity, cloud, wind) | all days                |                -2.539 |              1.082 |           0.166 |          10112 |
+| air quality only (PM2.5, NO2, CO)                  | all days                |                -3.292 |              0.542 |           0.166 |          10112 |
+| weather + air quality                              | all days                |                -3.588 |              1.565 |           0.166 |          10112 |
+
+* rain explains only **0.46%** of the camera-hour variation left after the usual-day baseline, and every feature set is *worse* than the baseline out of sample (negative = worse): the rain effect is real (D2) but far too small, and weather varies on too few days, to help prediction
+* PM2.5, NO2 and CO come from the CAMS model, not stations (Air4Thai has no history for this week); they add nothing
+
+### 9b. Does rain cut traffic more in shop / food areas (discretionary trips) than office areas (commutes)? (FE regression, effect on the traffic index, per 1 SD)
+
+| term                                   |   effect |   ci_low |   ci_high |   p_value |   cameras |
+|:---------------------------------------|---------:|---------:|----------:|----------:|----------:|
+| rain, average block                    |  -0.0199 |  -0.0283 |   -0.0115 |    0      |       100 |
+| extra with +1 SD shops and food places |  -0.0107 |  -0.0222 |    0.0007 |    0.066  |       100 |
+| extra with +1 SD offices               |  -0.003  |  -0.0142 |    0.0083 |    0.6072 |       100 |
+| extra with +1 SD district population   |  -0.0069 |  -0.0174 |    0.0035 |    0.1934 |       100 |
+| extra on roads with 4+ lanes (OSM)     |  -0.0043 |  -0.0233 |    0.0147 |    0.6587 |       100 |
+
+* direction as expected for shops and food (more loss), borderline at 5%; no sign of a difference for offices, district population or wide roads
+
+### 9c. Three hypotheses written down before testing (Holm-corrected over the three)
+
+| hypothesis                                              | scraped_variable         |   spearman |   p_value |   cameras |   p_holm |
+|:--------------------------------------------------------|:-------------------------|-----------:|----------:|----------:|---------:|
+| lunch bump (12-13 h vs 10-11 and 14-15 h)               | food places within 300 m |     0.3008 |    0.0024 |       100 |   0.0071 |
+| sharper morning (07-09 h vs 11-14 h)                    | offices within 300 m     |    -0.1131 |    0.2625 |       100 |   0.525  |
+| stronger weekend afternoon (14-17 h, weekend / weekday) | retail within 300 m      |     0.1065 |    0.2915 |       100 |   0.525  |
+
+* lunch bump by food-place tercile: {'fewest food places': 0.956, 'middle': 1.025, 'most food places': 1.053}; a dose-response. Placebo windows (same ratio at hours where no lunch is expected), Spearman with food places: 11-12 h vs 09-10 & 13-14 h: +0.00, 15-16 h vs 13-14 & 17-18 h: -0.22, 09-10 h vs 07-08 & 11-12 h: +0.10
+* one placebo window is also associated (|rho| >= 0.2), so food-dense blocks have a different midday-to-afternoon shape; the data do not show the effect is specific to lunch
+* but controlling for retail, offices, lodging and road class the food coefficient is +0.051 (p = 0.14): food counts are entangled with overall commercial density, so read it as "dense commercial blocks have a lunch bump"
+
+### 9d. How much of a camera's behaviour can ALL scraped static attributes predict? (ridge, leave-one-district-out)
+
+| target                        |   out_of_fold_r2 |   correlation |   cameras |   features |
+|:------------------------------|-----------------:|--------------:|----------:|-----------:|
+| evening tilt (log PM / AM)    |           -0.098 |        -0.05  |       100 |         15 |
+| weekend / weekday traffic     |           -0.036 |        -0.122 |       100 |         15 |
+| weekend / weekday motorcycles |           -0.004 |         0.182 |       100 |         15 |
+| lunch bump                    |            0.023 |         0.157 |       100 |         15 |
+| morning sharpness             |            0.034 |         0.201 |       100 |         15 |
+
+* out-of-fold R2 is about 0 for every target: the scraped context (POIs, lanes, road class, one-way, district population) tells us almost nothing about how a camera behaves; its own history does
+* the scraped data are still needed: weather to rule rain out (insights 1-2), OSM lanes and POIs to test explanations. Most of those tests came out null, and that is a result
