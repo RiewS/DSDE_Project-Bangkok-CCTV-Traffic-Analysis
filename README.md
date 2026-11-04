@@ -14,11 +14,11 @@ Progress summary for the team (Thai): [docs/progress_th.md](docs/progress_th.md)
 | Evaluation set | hand-labelled, `labeling/eval_set/` | 100 images (1 per camera, 20 night), 1,153 boxes | done |
 | Teacher model | [notebooks/train_teacher_kaggle.ipynb](notebooks/train_teacher_kaggle.ipynb) (Kaggle, 2×T4) | [reports/eval/teacher.md](reports/eval/teacher.md) | done |
 | Pseudo-labels | `python -m cctv.pseudo_label` | `data/silver/pseudo_labels.csv`, [reports/pseudo_labels.md](reports/pseudo_labels.md) | done |
-| Student model + detect all images | [notebooks/train_student_kaggle.ipynb](notebooks/train_student_kaggle.ipynb) | `all_pred.parquet` | running |
-| Aggregate + enrich | `python -m cctv.aggregate <all_pred.parquet> --conf 0.3` | `data/silver/image_counts.parquet`, `data/gold/camera_hour.parquet`, `data/gold/cctv.duckdb`, [reports/gold_summary.md](reports/gold_summary.md) | code done, tested on teacher predictions; rerun on student |
-| DS analyses | `python -m cctv.analysis` | k-means camera clusters (daily traffic shape, k by silhouette), anomalous camera-hours (robust z), peak hours with camera-bootstrap CIs, rain effect (OLS with camera + hour + date fixed effects, clustered SE); `data/gold/camera_clusters.parquet`, `anomalies.parquet`, [reports/analysis.md](reports/analysis.md) | done (on teacher test data) |
-| Orchestration | Airflow DAG `cctv_pipeline` ([airflow/](airflow/dags/cctv_pipeline.py)): `cd airflow && docker compose up -d --build` → http://localhost:8080 (local login admin / admin) | check_raw → ingest → qc; scrape ×3 → summary; get_predictions → evaluate; → aggregate → validate_gold (8 data-quality checks) → analyze | done, test run passed |
-| Dashboard | `streamlit run app/dashboard.py` | 6 tabs: overview, map, camera, patterns (clusters + anomalies), factors, data & model | done (on teacher test data) |
+| Student model + detect all images | [notebooks/train_student_kaggle.ipynb](notebooks/train_student_kaggle.ipynb) (5.9 h, 2×T4) | `all_pred.parquet` (61,319 images), [reports/eval/student.md](reports/eval/student.md) | done |
+| Aggregate + enrich | `python -m cctv.aggregate <all_pred.parquet> --conf 0.2` | `data/silver/image_counts.parquet`, `data/gold/camera_hour.parquet`, `data/gold/cctv.duckdb`, [reports/gold_summary.md](reports/gold_summary.md) | done: student, conf 0.2, 60,221 images, 10,580 camera-hours |
+| DS analyses | `python -m cctv.analysis` | k-means camera clusters (daily traffic shape, k by silhouette), anomalous camera-hours (robust z), peak hours with camera-bootstrap CIs, rain effect (OLS with camera + hour + date fixed effects, clustered SE); `data/gold/camera_clusters.parquet`, `anomalies.parquet`, [reports/analysis.md](reports/analysis.md) | done (student data) |
+| Orchestration | Airflow DAG `cctv_pipeline` ([airflow/](airflow/dags/cctv_pipeline.py)): `cd airflow && docker compose up -d --build` → http://localhost:8080 (local login admin / admin) | check_raw → ingest → qc; scrape ×3 → summary; get_predictions → evaluate; → aggregate → validate_gold (8 data-quality checks) → analyze | done, full run `student_full_1` passed (12 tasks) |
+| Dashboard | `streamlit run app/dashboard.py` | 6 tabs: overview, map, camera, patterns (clusters + anomalies), factors, data & model | done (student data) |
 
 Run any step with `PYTHONPATH=src` from this folder (conda env `dsde`, see `requirements.txt`).
 
@@ -37,18 +37,27 @@ Both models are scored on the 100 hand-labelled project images (`python -m cctv.
 mAP@50 / mAP@30 for 8 classes and 4 analysis groups (car-like, motorcycle, heavy, small public transport),
 and the per-image count error. The hand-drawn boxes are looser than the model's boxes, so mAP@30 is also reported.
 
-## Open issues (status 3 Nov 2026) — please review
-1. **Low score on the 100 hand-labelled images.** Teacher mAP@50 0.18 / mAP@30 0.27 (8 classes), 0.20 / 0.37 (4 groups).
-   Part of it is label style (hand-drawn boxes are about 1.5× larger than the model's boxes), part is real domain shift:
-   small far-away vehicles are found only 18% of the time. If the student does not improve, options are a second
-   self-training round (student becomes the teacher) or different thresholds.
-2. **Pickup is predicted as Car.** Pickup is 7% of the hand labels but only 0.9% of the pseudo-labels; Tuktuk / Songthaew
-   are very rare. → analyse by the 4 groups and state this limitation in the slides.
-3. **Under-counting.** At confidence 0.4 the teacher misses about 3 of 11.5 vehicles per image; count correlation is 0.83,
-   so trends per hour / camera are usable. → pick the threshold with the lowest count error, or calibrate counts on the eval set.
-4. **Not started yet:** count calibration,
-   slides + 15-min video.
-5. **Admin:** confirm the group on myCourseVille (deadline was 31 Oct).
+## Open issues (status 4 Nov 2026) — please review
+1. **Detection quality is moderate.** Student mAP@50 0.23 (8 classes) / 0.26 (4 groups), up about 30% from the teacher;
+   mAP@30 0.42 (4 groups). Part of the gap is label style (hand-drawn boxes are ~1.5× larger than model boxes).
+   Small far-away vehicles are still the main miss.
+2. **Pickup is predicted as Car** (val AP 0.24); Tuktuk / Songthaew are rare. → analyse by the 4 groups, state it in the slides.
+3. **Under-counting.** Full run (no TTA, conf 0.2): count MAE 2.9 vehicles / image (true mean 11.5), bias −1.3,
+   correlation 0.85 → trends are usable; a count calibration on the eval set would remove the bias.
+4. **Night hours (19–21).** Traffic drops sharply after 18:00; part of the drop may be the detector at night.
+5. **Still to do:** slides, 15-min video, upload outputs to Drive, Discord post, make the repo public, confirm the MCV group.
+   Full list with priorities: [docs/todo_improvements.md](docs/todo_improvements.md)
+
+## Model results (100 hand-labelled project images)
+| | Teacher | Student | Student, no TTA (used for the full run) |
+|---|---|---|---|
+| mAP@50, 8 classes | 0.179 | **0.227** | 0.209 |
+| mAP@50, 4 groups | 0.201 | **0.261** | 0.212 |
+| mAP@30, 4 groups | 0.367 | **0.422** | 0.375 |
+| count MAE per image (best conf) | 3.21 | 2.91 | **2.88** (conf 0.2) |
+| count correlation | 0.834 | **0.859** | 0.850 |
+
+Insights draft (Thai): [docs/insights_draft.md](docs/insights_draft.md)
 
 ## Gold layer (camera x hour)
 A snapshot shows the vehicles *in view* at one moment (a density, not a flow), so each camera-hour is the mean over its

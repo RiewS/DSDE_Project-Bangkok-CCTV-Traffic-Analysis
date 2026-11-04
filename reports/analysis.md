@@ -3,35 +3,35 @@
 ## Camera clusters (k-means on the weekday traffic shape)
 
 * cameras clustered: 100 (need weekday data for >= 10 of the hours 06-20)
-* silhouette by k: k=2: 0.185, k=3: 0.169, k=4: 0.102, k=5: 0.103, k=6: 0.106 -> **k = 2**
+* silhouette by k: k=2: 0.280, k=3: 0.214, k=4: 0.175, k=5: 0.188, k=6: 0.166 -> **k = 2**
 
 | cluster_name   |   cameras |   silhouette | top_road_class   |
 |:---------------|----------:|-------------:|:-----------------|
-| evening peak   |        27 |        0.016 | primary          |
-| midday peak    |        73 |        0.248 | primary          |
+| evening peak   |        23 |        0.232 | primary          |
+| midday peak    |        77 |        0.295 | primary          |
 
 ![clusters](figures/13_camera_clusters.png)
 
 ## Anomalous camera-hours
 
 * robust z against the same camera and hour of day on the other days (>= 4 days); flagged if |z| >= 3.5
-* camera-hours checked: 2,439 | flagged: **104** (67 busier, 37 quieter)
-* share raining when flagged: busier 31%, quieter 35% (all camera-hours: 33%)
+* camera-hours checked: 10,125 | flagged: **138** (100 busier, 38 quieter)
+* share raining when flagged: busier 36%, quieter 37% (all camera-hours: 35%)
 
 ### Top 10
 
 |   camera_id | date       |   hour |   mean_pcu |   baseline |   robust_z | direction         |   n_images |   mean_total |   precipitation | is_raining   | district_en                   | road_class   |
 |------------:|:-----------|-------:|-----------:|-----------:|-----------:|:------------------|-----------:|-------------:|----------------:|:-------------|:------------------------------|:-------------|
-|        1060 | 2026-08-27 |     18 |      15.74 |     0.9975 |      19.89 | busier than usual |          1 |         14   |             0   | False        | Pom Prap Sattru Phai District | secondary    |
-|        1103 | 2026-08-31 |     13 |      35.81 |    11.405  |      14.43 | busier than usual |          1 |         34   |             4.5 | True         | Thon Buri District            | primary      |
-|        1195 | 2026-08-26 |      6 |      18.89 |     5.16   |      13.93 | busier than usual |          1 |         22   |             0   | False        | Thon Buri District            | primary      |
-|         371 | 2026-08-31 |      6 |      10.65 |     0.665  |      13.47 | busier than usual |          1 |         14   |             0.1 | False        | Phra Nakhon District          | secondary    |
-|        1071 | 2026-08-25 |     18 |       9.74 |     1.5    |      11.12 | busier than usual |          2 |         10.5 |             0   | False        | Chatuchak District            | primary      |
-|         915 | 2026-08-26 |     12 |      22.66 |     8.82   |      10.58 | busier than usual |          1 |         21   |             0   | False        | Thon Buri District            | primary      |
-|          32 | 2026-08-26 |     21 |      10    |     2.33   |      10.35 | busier than usual |          1 |         10   |             0   | False        | Thon Buri District            | primary      |
-|         277 | 2026-08-25 |     19 |      33.4  |    13.32   |      10.17 | busier than usual |          1 |         33   |             0   | False        | Ratchathewi District          | primary      |
-|         939 | 2026-08-26 |     19 |       8    |     0.5    |      10.12 | busier than usual |          1 |          8   |             0.3 | False        | Bang Kapi District            | primary      |
-|         230 | 2026-08-26 |      6 |      13    |     3.33   |       9.81 | busier than usual |          1 |         13   |             0   | False        | Dusit District                | secondary    |
+|         913 | 2026-08-28 |     18 |     15.233 |      5.758 |      11.1  | busier than usual |          6 |       15.333 |             0   | False        | Samphanthawong District       | primary      |
+|         556 | 2026-08-28 |     15 |     12.578 |      3.658 |      10.37 | busier than usual |          6 |       12.667 |             2.6 | True         | Dusit District                | secondary    |
+|         224 | 2026-08-31 |     19 |     27.84  |      9.235 |       9.34 | busier than usual |          6 |       30.833 |             0.9 | True         | Chatuchak District            | primary      |
+|         170 | 2026-08-31 |     17 |     14.798 |      4.692 |       8.54 | busier than usual |          6 |       15.833 |             0.5 | True         | Phaya Thai District           | primary      |
+|        1368 | 2026-08-28 |     18 |     12.637 |      5.582 |       8.52 | busier than usual |          6 |       11.5   |             0   | False        | Dusit District                | secondary    |
+|         228 | 2026-08-29 |     10 |     15.557 |      7.14  |       7.95 | busier than usual |          6 |       15.667 |             0.2 | False        | Pom Prap Sattru Phai District | tertiary     |
+|         556 | 2026-08-28 |     19 |      7.273 |      1.775 |       7.42 | busier than usual |          6 |        8     |             0   | False        | Dusit District                | secondary    |
+|         224 | 2026-08-28 |     19 |     24.01  |      9.235 |       7.42 | busier than usual |          6 |       26.5   |             0   | False        | Chatuchak District            | primary      |
+|         556 | 2026-08-28 |     16 |     10.105 |      4.692 |       7.3  | busier than usual |          6 |       10.5   |             0.6 | True         | Dusit District                | secondary    |
+|        1076 | 2026-08-28 |     16 |     19.577 |      9.518 |       7.13 | busier than usual |          6 |       19.167 |             0.7 | True         | Thon Buri District            | primary      |
 
 ![anomalies](figures/14_anomalies.png)
 
@@ -39,12 +39,12 @@
 
 | day_type   | window   |   peak_hour |   index_at_peak |   bootstrap_share_same_hour | peak_hour_90pct_range   |
 |:-----------|:---------|------------:|----------------:|----------------------------:|:------------------------|
-| weekday    | morning  |           7 |           0.688 |                       0.625 | 7-11                    |
-| weekday    | evening  |          16 |           0.778 |                       0.528 | 16-17                   |
-| weekend    | morning  |          11 |           0.644 |                       0.7   | 10-11                   |
-| weekend    | evening  |          14 |           0.625 |                       0.65  | 14-17                   |
+| weekday    | morning  |           7 |           0.678 |                       0.666 | 7-11                    |
+| weekday    | evening  |          17 |           0.771 |                       0.994 | 17-17                   |
+| weekend    | morning  |          11 |           0.634 |                       1     | 11-11                   |
+| weekend    | evening  |          14 |           0.618 |                       0.993 | 14-14                   |
 
-* weekday − weekend gap: CI excludes 0 at hours [6, 7, 8, 15, 16, 17, 18, 19, 20]; largest gap +0.324 at 7:00
+* weekday − weekend gap: CI excludes 0 at hours [6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20]; largest gap +0.299 at 7:00
 
 ![peaks](figures/15_peak_hours.png)
 
@@ -52,21 +52,21 @@
 
 | outcome          | variable         | rain                 |   effect |   ci_low |   ci_high |   p_value |   relative_to_dry |   n_camera_hours |   n_rainy |
 |:-----------------|:-----------------|:---------------------|---------:|---------:|----------:|----------:|------------------:|-----------------:|----------:|
-| traffic index    | rel_index        | any rain (>= 0.5 mm) |  -0.0147 |  -0.0331 |    0.0037 |    0.1177 |           -0.0273 |             4950 |      1637 |
-| traffic index    | rel_index        | light (0.5-2 mm)     |  -0.0123 |  -0.0329 |    0.0083 |    0.2408 |           -0.0229 |             4950 |      1236 |
-| traffic index    | rel_index        | moderate (2-5 mm)    |  -0.0224 |  -0.0565 |    0.0116 |    0.1969 |           -0.0418 |             4950 |       373 |
-| traffic index    | rel_index        | heavy (>5 mm)        |  -0.0742 |  -0.1923 |    0.0439 |    0.2182 |           -0.1381 |             4950 |        28 |
-| vehicles in view | mean_total       | any rain (>= 0.5 mm) |  -0.2696 |  -0.6529 |    0.1136 |    0.1679 |           -0.0254 |             4950 |      1637 |
-| vehicles in view | mean_total       | light (0.5-2 mm)     |  -0.3083 |  -0.6954 |    0.0788 |    0.1185 |           -0.0291 |             4950 |      1236 |
-| vehicles in view | mean_total       | moderate (2-5 mm)    |  -0.1083 |  -0.7566 |    0.54   |    0.7434 |           -0.0102 |             4950 |       373 |
-| vehicles in view | mean_total       | heavy (>5 mm)        |  -0.128  |  -2.2489 |    1.993  |    0.9059 |           -0.0121 |             4950 |        28 |
-| motorcycle share | share_motorcycle | any rain (>= 0.5 mm) |  -0.0034 |  -0.0193 |    0.0125 |    0.6726 |           -0.0138 |             4754 |      1584 |
-| motorcycle share | share_motorcycle | light (0.5-2 mm)     |  -0.0059 |  -0.022  |    0.0102 |    0.4728 |           -0.0239 |             4754 |      1190 |
-| motorcycle share | share_motorcycle | moderate (2-5 mm)    |   0.0053 |  -0.0209 |    0.0314 |    0.6925 |            0.0213 |             4754 |       366 |
-| motorcycle share | share_motorcycle | heavy (>5 mm)        |   0.0343 |  -0.0241 |    0.0927 |    0.2501 |            0.1387 |             4754 |        28 |
-| bus/truck share  | share_heavy      | any rain (>= 0.5 mm) |   0.004  |  -0.0031 |    0.0111 |    0.2706 |            0.0637 |             4754 |      1584 |
-| bus/truck share  | share_heavy      | light (0.5-2 mm)     |   0.0048 |  -0.0029 |    0.0125 |    0.2179 |            0.0772 |             4754 |      1190 |
-| bus/truck share  | share_heavy      | moderate (2-5 mm)    |   0.0014 |  -0.0122 |    0.0149 |    0.8445 |            0.0217 |             4754 |       366 |
-| bus/truck share  | share_heavy      | heavy (>5 mm)        |  -0.0168 |  -0.0441 |    0.0106 |    0.2293 |           -0.2678 |             4754 |        28 |
+| traffic index    | rel_index        | any rain (>= 0.5 mm) |  -0.0199 |  -0.0281 |   -0.0116 |    0      |           -0.0352 |            10125 |      3498 |
+| traffic index    | rel_index        | light (0.5-2 mm)     |  -0.0208 |  -0.0299 |   -0.0117 |    0      |           -0.0368 |            10125 |      2616 |
+| traffic index    | rel_index        | moderate (2-5 mm)    |  -0.0167 |  -0.0288 |   -0.0046 |    0.0068 |           -0.0296 |            10125 |       817 |
+| traffic index    | rel_index        | heavy (>5 mm)        |  -0.008  |  -0.0462 |    0.0302 |    0.6812 |           -0.0142 |            10125 |        65 |
+| vehicles in view | mean_total       | any rain (>= 0.5 mm) |  -0.4387 |  -0.5882 |   -0.2892 |    0      |           -0.0385 |            10125 |      3498 |
+| vehicles in view | mean_total       | light (0.5-2 mm)     |  -0.4461 |  -0.6134 |   -0.2788 |    0      |           -0.0391 |            10125 |      2616 |
+| vehicles in view | mean_total       | moderate (2-5 mm)    |  -0.4165 |  -0.6159 |   -0.217  |    0      |           -0.0365 |            10125 |       817 |
+| vehicles in view | mean_total       | heavy (>5 mm)        |  -0.282  |  -0.9404 |    0.3765 |    0.4013 |           -0.0247 |            10125 |        65 |
+| motorcycle share | share_motorcycle | any rain (>= 0.5 mm) |  -0.0117 |  -0.0175 |   -0.0059 |    0.0001 |           -0.0429 |            10108 |      3493 |
+| motorcycle share | share_motorcycle | light (0.5-2 mm)     |  -0.0103 |  -0.0164 |   -0.0042 |    0.0009 |           -0.0378 |            10108 |      2611 |
+| motorcycle share | share_motorcycle | moderate (2-5 mm)    |  -0.0168 |  -0.0252 |   -0.0084 |    0.0001 |           -0.0616 |            10108 |       817 |
+| motorcycle share | share_motorcycle | heavy (>5 mm)        |  -0.0216 |  -0.0385 |   -0.0048 |    0.0119 |           -0.0792 |            10108 |        65 |
+| bus/truck share  | share_heavy      | any rain (>= 0.5 mm) |   0.0013 |  -0.001  |    0.0036 |    0.2595 |            0.0223 |            10108 |      3493 |
+| bus/truck share  | share_heavy      | light (0.5-2 mm)     |   0.0011 |  -0.0013 |    0.0034 |    0.3781 |            0.018  |            10108 |      2611 |
+| bus/truck share  | share_heavy      | moderate (2-5 mm)    |   0.0028 |  -0.0008 |    0.0065 |    0.1326 |            0.0477 |            10108 |       817 |
+| bus/truck share  | share_heavy      | heavy (>5 mm)        |  -0.0095 |  -0.0174 |   -0.0015 |    0.0198 |           -0.1611 |            10108 |        65 |
 
 ![rain](figures/16_rain_effect.png)

@@ -1,8 +1,8 @@
-# Gold layer: camera x hour traffic (teacher, confidence >= 0.3)
+# Gold layer: camera x hour traffic (student, confidence >= 0.2)
 
-* usable images counted: 6,000 / 60,221 usable (61,319 total) | detections kept: 65,098
-* camera-hours: 4,950 (4,861 flagged low_coverage, < 3 snapshots)
-* vehicles in view per image: mean 10.8, median 9, max 54
+* usable images counted: 60,221 / 60,221 usable (61,319 total) | detections kept: 694,561
+* camera-hours: 10,580 (455 flagged low_coverage, < 3 snapshots)
+* vehicles in view per image: mean 11.5, median 10, max 70
 * weather / air-quality join coverage: 100.0% / 100.0%; lanes imputed for 26 cameras
 * PCU weights (assumption): {'Car': 1.0, 'Van': 1.0, 'Pickup': 1.0, 'Motorcycle': 0.33, 'Bus': 2.0, 'Truck': 2.5, 'Tuktuk': 0.75, 'Songthaew': 1.5}
 * DuckDB: `data/gold/cctv.duckdb` (tables cameras, image_counts, camera_hour; views v_hourly_profile, v_camera_peaks, v_rain_effect, v_district_hour)
@@ -11,53 +11,55 @@
 
 |   hour | is_weekend   |   camera_hours |   rel_index |   vehicles_in_view |   share_motorcycle |
 |-------:|:-------------|---------------:|------------:|-------------------:|-------------------:|
-|      6 | False        |              2 |       0.504 |              13.67 |              0.067 |
-|      7 | False        |              4 |       0.575 |              10.67 |              0.308 |
-|      8 | False        |              6 |       0.717 |              17    |              0.292 |
-|      9 | False        |              4 |       0.503 |               7.48 |              0.184 |
-|     10 | False        |              5 |       0.645 |              11.37 |              0.244 |
-|     11 | False        |              4 |       0.494 |              14    |              0.423 |
-|     12 | False        |              3 |       0.682 |              16.78 |              0.209 |
-|     13 | False        |              3 |       0.715 |              18.53 |              0.226 |
-|     14 | False        |              3 |       0.723 |              10.89 |              0.111 |
-|     15 | False        |              2 |       0.688 |              13.5  |              0.131 |
-|     16 | False        |              6 |       0.727 |              10.22 |              0.311 |
-|     18 | False        |              4 |       0.818 |              15.5  |              0.289 |
-|     19 | False        |              9 |       0.383 |               6.59 |              0.266 |
-|     20 | False        |              7 |       0.24  |               4.99 |              0.15  |
-|      6 | True         |              1 |       0.539 |               6.33 |              0.105 |
-|      7 | True         |              5 |       0.293 |               5.6  |              0.343 |
-|      8 | True         |              2 |       0.507 |              10.67 |              0.254 |
-|      9 | True         |              1 |       0.546 |               3.33 |              0.2   |
-|     10 | True         |              1 |       0.582 |               3.67 |              0.273 |
-|     11 | True         |              2 |       0.511 |               8.17 |              0.108 |
-|     12 | True         |              2 |       0.679 |              14.33 |              0.208 |
-|     13 | True         |              1 |       0.726 |              19.67 |              0.186 |
-|     14 | True         |              2 |       0.621 |               6    |              0.104 |
-|     15 | True         |              2 |       0.474 |              10    |              0.252 |
-|     16 | True         |              2 |       0.523 |               6.5  |              0.212 |
-|     18 | True         |              2 |       0.088 |               2.83 |              0.515 |
-|     19 | True         |              2 |       0.146 |               3.17 |              0.222 |
-|     20 | True         |              2 |       0.154 |               2.83 |              0.059 |
+|      6 | False        |            397 |       0.499 |              10.02 |              0.258 |
+|      7 | False        |            397 |       0.678 |              14.56 |              0.318 |
+|      8 | False        |            397 |       0.651 |              14.26 |              0.336 |
+|      9 | False        |            496 |       0.639 |              13.04 |              0.301 |
+|     10 | False        |            496 |       0.638 |              12.56 |              0.283 |
+|     11 | False        |            496 |       0.666 |              12.9  |              0.277 |
+|     12 | False        |            496 |       0.673 |              13.13 |              0.266 |
+|     13 | False        |            495 |       0.668 |              12.91 |              0.25  |
+|     14 | False        |            494 |       0.675 |              13.18 |              0.252 |
+|     15 | False        |            496 |       0.699 |              13.77 |              0.255 |
+|     16 | False        |            497 |       0.733 |              14.47 |              0.263 |
+|     17 | False        |            496 |       0.77  |              16.1  |              0.297 |
+|     18 | False        |            496 |       0.578 |              12.28 |              0.284 |
+|     19 | False        |            496 |       0.345 |               7.16 |              0.246 |
+|     20 | False        |            495 |       0.276 |               5.84 |              0.243 |
+|      6 | True         |            199 |       0.281 |               5.49 |              0.299 |
+|      7 | True         |            199 |       0.379 |               7.54 |              0.301 |
+|      8 | True         |            199 |       0.479 |               9.48 |              0.267 |
+|      9 | True         |            199 |       0.538 |              10.71 |              0.275 |
+|     10 | True         |            200 |       0.588 |              11.36 |              0.244 |
+|     11 | True         |            198 |       0.634 |              12.39 |              0.244 |
+|     12 | True         |            199 |       0.664 |              12.96 |              0.237 |
+|     13 | True         |            199 |       0.624 |              12.11 |              0.225 |
+|     14 | True         |            199 |       0.618 |              11.87 |              0.208 |
+|     15 | True         |            199 |       0.524 |               9.95 |              0.167 |
+|     16 | True         |            199 |       0.575 |              11.21 |              0.191 |
+|     17 | True         |            199 |       0.566 |              11.42 |              0.212 |
+|     18 | True         |            199 |       0.377 |               7.55 |              0.225 |
+|     19 | True         |            199 |       0.252 |               5.15 |              0.226 |
+|     20 | True         |            199 |       0.251 |               5.16 |              0.232 |
 
 ## Rain effect (v_rain_effect)
 
 | is_raining   |   camera_hours |   rel_index |   share_motorcycle |
 |:-------------|---------------:|------------:|-------------------:|
-| False        |             57 |       0.533 |              0.243 |
-| True         |             32 |       0.506 |              0.243 |
+| False        |           6627 |       0.564 |              0.273 |
+| True         |           3498 |       0.599 |              0.245 |
 
 ## Top 10 cameras at the weekday evening peak (v_camera_peaks)
 
-|   camera_id | location_en                                                               | district_en          | road_class   |   am_peak |   pm_peak |   mean_pcu |   pcu_per_lane |
-|------------:|:--------------------------------------------------------------------------|:---------------------|:-------------|----------:|----------:|-----------:|---------------:|
-|         170 | Footbridge near  Nawati Somdet Ya Hospital on Phahon Yothin Road          | Phaya Thai District  | primary      |   nan     |     1.559 |       5.19 |           1.73 |
-|         137 | Footbridge near Big C Extra Entrance to Soi Lat Phrao 7 on Lat Phrao Road | Chatuchak District   | primary      |   nan     |     0.918 |       8.08 |           2.69 |
-|          11 | Traffic Lights near Soi Rajavithi  6 on Rajavithi  Road                   | Ratchathewi District | primary      |   nan     |     0.75  |      34.14 |          17.07 |
-|         301 | Aoo Tong Nok Intersection                                                 | Dusit District       | secondary    |   nan     |     0.044 |       2.78 |           0.7  |
-|         225 | Footbridge near The Criminal Court on  Ratchadaphisek Road                | Chatuchak District   | primary      |   nan     |   nan     |      14.49 |           3.62 |
-|         277 | Footbridge near Soi Rang Nam on Phayathai Road                            | Ratchathewi District | primary      |     0.851 |   nan     |      32.19 |          10.73 |
-|        1408 | Central barrier in front of Cyber World Tower on Thiam Ruam Mit Road      | Huai Khwang District | primary      |   nan     |   nan     |       6.08 |           1.52 |
-|         176 | Footbridge in front of Chatuchak Park on Phahon Yothin Road               | Chatuchak District   | primary      |   nan     |   nan     |       2.8  |           0.93 |
-|         619 | Pathum Wan  Intersection                                                  | Pathum Wan District  | primary      |   nan     |   nan     |       2.44 |           2.44 |
-|         178 | Footbridge in front of  PHYATHAI HOSPITAL 2 on Phahon Yothin Road         | Phaya Thai District  | primary      |   nan     |   nan     |      16.56 |           5.52 |
+|   camera_id | location_en                                                                                               | district_en          | road_class   |   am_peak |   pm_peak |   mean_pcu |   pcu_per_lane |
+|------------:|:----------------------------------------------------------------------------------------------------------|:---------------------|:-------------|----------:|----------:|-----------:|---------------:|
+|         141 | Footbridge in front of PTT Public Company Limited near Soi Vibhavadi Rangsit 11 on Vibhavadi Rangsit Road | Chatuchak District   | trunk        |     0.594 |     1.346 |       8.2  |           2.73 |
+|         176 | Footbridge in front of Chatuchak Park on Phahon Yothin Road                                               | Chatuchak District   | primary      |     0.46  |     1.143 |       7.16 |           2.39 |
+|        1076 | Footbridge near Soi Thoet Thai 21 on Ratchaphruek Road                                                    | Thon Buri District   | primary      |     0.345 |     1.054 |       8.55 |           2.85 |
+|         196 | Footbridge in front of Makro on Narathiwas Road                                                           | Sathon District      | primary      |     0.454 |     1.046 |       6.6  |           1.32 |
+|         250 | Footbridge near Soi Phetchaburi 38 on Phetchaburi Road                                                    | Huai Khwang District | primary      |     0.592 |     1.031 |      17.38 |           5.79 |
+|         170 | Footbridge near  Nawati Somdet Ya Hospital on Phahon Yothin Road                                          | Phaya Thai District  | primary      |     0.321 |     1.018 |       2.92 |           0.97 |
+|         135 | Footbridge in front of Toyota Sure on  Ratchadaphisek Road                                                | Chatuchak District   | primary      |     0.785 |     0.988 |      18.28 |           4.57 |
+|         219 | Footbridge near Soi Ratchadaphisek 14 on Ratchadaphisek Road                                              | Din Daeng District   | primary      |     0.797 |     0.985 |      13.02 |           3.25 |
+|          82 | Footbridge near Soi Ratchaprarop 3 on Ratchaprarop Road                                                   | Ratchathewi District | secondary    |     0.325 |     0.975 |      13.25 |           3.31 |
+|         599 | Surasak Intersection                                                                                      | Bang Rak District    | secondary    |     0.651 |     0.957 |      17    |           4.25 |
