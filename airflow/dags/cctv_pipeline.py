@@ -1,7 +1,8 @@
-"""Bangkok CCTV pipeline: raw images -> bronze (catalogue + QC) -> silver (external data, detections) -> gold (camera x hour).
+r"""Bangkok CCTV pipeline: raw images -> bronze (catalogue + QC) -> silver (external data, detections) -> gold (camera x hour).
 
   check_raw -> ingest -> qc ---------------------------------------------\
-            \-> scrape.[weather_air, osm_roads, wikipedia] -> summary -----> aggregate -> validate_gold
+            \-> scrape.[weather_air, osm_roads, wikipedia, osm_pois, osm_context,
+                        osm_places, wikidata, wikidata_images, air4thai] -> summary --> aggregate -> validate_gold
   get_predictions (student model output, from disk or Kaggle) -> evaluate_model -/                      -> analyze
 
 The detector runs on a Kaggle GPU (notebooks/train_student_kaggle.ipynb); this DAG fetches its output instead of
@@ -60,10 +61,15 @@ def qc(params):
     m.main()
 
 
+# one task per scraper, from the registry in cctv.scrape.run_all (weather / air, OSM roads, Wikipedia, OSM places of interest,
+# OSM trip generators + rail, OSM named places + walkways, Wikidata landmarks, Air4Thai station PM2.5)
+SCRAPE_TASKS = ['weather_air', 'osm_roads', 'wikipedia', 'osm_pois', 'osm_context', 'osm_places', 'wikidata', 'wikidata_images', 'air4thai']
+
+
 def scrape(name):
     def run():
-        from cctv.scrape import openmeteo, osm, wikipedia_districts
-        {'weather_air': openmeteo, 'osm_roads': osm, 'wikipedia': wikipedia_districts}[name].main()
+        from cctv.scrape import run_all
+        run_all.run_one(name)
     return run
 
 
@@ -125,7 +131,8 @@ def validate_gold():
 
 
 def analyze(params):
-    """k-means camera clusters + anomalous camera-hours (cctv.analysis), on the validated gold layer"""
+    """cctv.analysis on the validated gold layer: clusters, anomalies, peak / rain effects, the scraped-data findings and the
+    Insights storyline tables (cctv.context_effects, cctv.story), which read the scrape.* outputs"""
     from cctv import analysis
     analysis.main(['--include-low-coverage'] if params['images'] else [])
 
@@ -150,7 +157,7 @@ with DAG(
     t_ingest = PythonOperator(task_id='ingest', python_callable=ingest)
     t_qc = PythonOperator(task_id='qc', python_callable=qc, trigger_rule='none_failed')
     with TaskGroup('scrape') as g_scrape:
-        scrapers = [PythonOperator(task_id=n, python_callable=scrape(n), retries=3) for n in ['weather_air', 'osm_roads', 'wikipedia']]
+        scrapers = [PythonOperator(task_id=n, python_callable=scrape(n), retries=3) for n in SCRAPE_TASKS]
         t_sum = PythonOperator(task_id='summary', python_callable=scrape_summary)
         scrapers >> t_sum
     t_pred = PythonOperator(task_id='get_predictions', python_callable=get_predictions)

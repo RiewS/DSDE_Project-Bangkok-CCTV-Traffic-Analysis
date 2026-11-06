@@ -359,3 +359,124 @@ Predicting each camera from the top-k patterns of the other cameras, tested on d
 
 * out-of-fold R2 is about 0 for every target: the scraped context (POIs, lanes, road class, one-way, district population) tells us almost nothing about how a camera behaves; its own history does
 * the scraped data are still needed: weather to rule rain out (insights 1-2), OSM lanes and POIs to test explanations. Most of those tests came out null, and that is a result
+
+## D10 Rain: robustness checks (supporting, not a headline finding because the direction is expected)
+
+OLS on log(1 + vehicles in view), daytime 07-18 h, camera fixed effects, brightness and contrast as visibility controls, SE clustered by weather cell (9 cells). Design 2 compares only cameras in the same hour, so city-wide shocks (the Friday surge, time of day) cannot drive it.
+
+| group                 | design                                                   |   effect_pct |   ci_low |   ci_high |   p_value |    n |
+|:----------------------|:---------------------------------------------------------|-------------:|---------:|----------:|----------:|-----:|
+| all vehicles          | 1 same camera, hour of day and date                      |       -3.195 |   -4.344 |    -2.047 |     0     | 8140 |
+| all vehicles          | 2 only cameras in the same hour (date-hour fixed effect) |       -2.537 |   -5.623 |     0.548 |     0.107 | 8140 |
+| cars / vans / pickups | 1 same camera, hour of day and date                      |       -2.003 |   -3.429 |    -0.577 |     0.006 | 8140 |
+| cars / vans / pickups | 2 only cameras in the same hour (date-hour fixed effect) |       -1.292 |   -4.679 |     2.095 |     0.455 | 8140 |
+| motorcycles           | 1 same camera, hour of day and date                      |       -4.279 |   -5.173 |    -3.386 |     0     | 8140 |
+| motorcycles           | 2 only cameras in the same hour (date-hour fixed effect) |       -2.524 |   -4.295 |    -0.752 |     0.005 | 8140 |
+
+**Dose-response** (design 2, all vehicles, vs dry hours)
+
+| rain                |   effect_pct |   ci_low |   ci_high |   p_value |    n |
+|:--------------------|-------------:|---------:|----------:|----------:|-----:|
+| dry                 |        0     |    0     |     0     |   nan     | 5438 |
+| light (0.5-1.5 mm)  |       -3.229 |   -6.506 |     0.048 |     0.053 | 8140 |
+| moderate (1.5-3 mm) |       -4.758 |   -9.114 |    -0.402 |     0.032 | 8140 |
+| heavy (3+ mm)       |       -6.438 |  -12.206 |    -0.669 |     0.029 | 8140 |
+
+**Major vs minor roads** (design 2)
+
+| group                 | roads                                    |   effect_pct |   ci_low |   ci_high |   p_value |    n |   p_difference |
+|:----------------------|:-----------------------------------------|-------------:|---------:|----------:|----------:|-----:|---------------:|
+| all vehicles          | minor roads (secondary and smaller)      |       -1.443 |   -5.264 |     2.377 |     0.459 | 8140 |          0.321 |
+| all vehicles          | major roads (motorway / trunk / primary) |       -2.985 |   -6.138 |     0.167 |     0.063 | 8140 |          0.321 |
+| cars / vans / pickups | minor roads (secondary and smaller)      |       -0.725 |   -5.529 |     4.079 |     0.767 | 8140 |          0.675 |
+| cars / vans / pickups | major roads (motorway / trunk / primary) |       -1.524 |   -4.785 |     1.737 |     0.36  | 8140 |          0.675 |
+| motorcycles           | minor roads (secondary and smaller)      |        0.967 |   -2.015 |     3.949 |     0.525 | 8140 |          0.006 |
+| motorcycles           | major roads (motorway / trunk / primary) |       -3.953 |   -5.841 |    -2.064 |     0     | 8140 |          0.006 |
+
+**Is it the camera seeing worse?**
+
+| check                  |   effect |   p_value |   mean_level |
+|:-----------------------|---------:|----------:|-------------:|
+| rain -> image bright   |   -0.115 |     0.544 |      117.463 |
+| rain -> image contrast |   -0.095 |     0.751 |       46.274 |
+
+## D12 Truck curfew (F5)
+
+Trucks per 100 other vehicles (cars, vans, pickups, motorcycles) in view, daytime. Change in log terms between two time windows with 95% camera-bootstrap ranges. A truck restriction predicts a morning ramp on weekdays and none on the exempt days.
+
+| window                      | day_type               |   log_change |   ci_low |   ci_high |   times |   cameras |
+|:----------------------------|:-----------------------|-------------:|---------:|----------:|--------:|----------:|
+| morning: 06-08 h to 10-12 h | Mon-Fri                |        0.723 |    0.627 |     0.828 |   2.061 |       100 |
+| morning: 06-08 h to 10-12 h | Saturday               |        0.106 |   -0.032 |     0.252 |   1.112 |       100 |
+| morning: 06-08 h to 10-12 h | Sunday                 |       -0.293 |   -0.445 |    -0.127 |   0.746 |       100 |
+| morning: 06-08 h to 10-12 h | Mon-Fri minus Sunday   |        1.016 |    0.821 |     1.204 | nan     |       100 |
+| morning: 06-08 h to 10-12 h | Mon-Fri minus Saturday |        0.616 |    0.433 |     0.789 | nan     |       100 |
+| evening: 12-14 h to 17-19 h | Mon-Fri                |       -0.793 |   -0.894 |    -0.702 |   0.453 |       100 |
+| evening: 12-14 h to 17-19 h | Saturday               |       -0.511 |   -0.693 |    -0.343 |   0.6   |       100 |
+| evening: 12-14 h to 17-19 h | Sunday                 |       -0.426 |   -0.661 |    -0.209 |   0.653 |       100 |
+| evening: 12-14 h to 17-19 h | Mon-Fri minus Sunday   |       -0.367 |   -0.611 |    -0.122 | nan     |       100 |
+| evening: 12-14 h to 17-19 h | Mon-Fri minus Saturday |       -0.281 |   -0.47  |    -0.069 | nan     |       100 |
+
+| roads                              |   cameras |   weekday_ramp |   weekday_ci_low |   weekday_ci_high |   weekend_ramp |   weekend_ci_low |   weekend_ci_high |   weekday_minus_weekend |   difference_major_minus_smaller |   diff_ci_low |   diff_ci_high |
+|:-----------------------------------|----------:|---------------:|-----------------:|------------------:|---------------:|-----------------:|------------------:|------------------------:|---------------------------------:|--------------:|---------------:|
+| major roads (OSM primary or above) |        63 |          0.866 |            0.787 |             0.947 |          0.015 |           -0.102 |             0.12  |                   0.851 |                            0.304 |         0.091 |          0.528 |
+| smaller roads                      |        37 |          0.399 |            0.305 |             0.511 |         -0.154 |           -0.268 |            -0.006 |                   0.553 |                            0.304 |         0.091 |          0.528 |
+
+## D11 Offices near a camera and the motorcycle weekend drop (F6)
+
+Weekend / Mon-Thu vehicles in view, 09-17 h, per camera, Friday 28 Aug excluded; OSM offices within 300 m. OLS with lanes and road class, SE clustered by district.
+
+| office_group   |   cameras |   motorcycles |   cars |
+|:---------------|----------:|--------------:|-------:|
+| none           |        30 |         0.769 |  0.97  |
+| 1-2            |        41 |         0.663 |  0.915 |
+| 3-6            |        16 |         0.673 |  0.902 |
+| 7 or more      |        13 |         0.663 |  0.966 |
+
+| outcome                    |   coef_per_log_office |   p_value |   n |
+|:---------------------------|----------------------:|----------:|----:|
+| motorcycles                |               -0.0683 |    0.0015 | 100 |
+| motorcycles, Saturday only |               -0.0406 |    0.0661 | 100 |
+| motorcycles, Sunday only   |               -0.0908 |    0.0034 | 100 |
+| cars / vans / pickups      |               -0.006  |    0.7269 | 100 |
+
+### Pre-registered place hypotheses (docs/prereg_osm_context.md; Holm over 4)
+
+| id   | hypothesis                                        | expected_sign   |    coef |   p_value | sign_as_expected   |   p_holm | supported   |
+|:-----|:--------------------------------------------------|:----------------|--------:|----------:|:-------------------|---------:|:------------|
+| H1   | schools near the camera -> bigger morning bump    | +               | -0.0251 |    0.7378 | False              |   0.8599 | False       |
+| H2   | malls -> higher weekend traffic                   | +               |  0.0257 |    0.1584 | True               |   0.6338 | False       |
+| H3   | a hospital within 500 m -> higher weekend traffic | +               |  0.0321 |    0.2866 | True               |   0.8599 | False       |
+| H4   | offices -> lower weekend traffic (all vehicles)   | -               | -0.011  |    0.3978 | True               |   0.8599 | False       |
+
+
+## S Storyline tables (Insights tab)
+
+* **S1-S2 rush hour = motorcycle rush.** Weekday 07-08 h vs 11-14 h: motorcycles 1.38x, cars 1.00x; motorcycles rise more than cars at 81% of 100 cameras (Wilcoxon p = 2.9e-10). 17 h: motorcycles 1.31x, cars 1.13x (63%, p = 3.1e-03).
+
+| window          | scope      |   cameras |   motorcycles_vs_midday |   cars_vs_midday |   share_cams_moto_above_cars |   wilcoxon_p |
+|:----------------|:-----------|----------:|------------------------:|-----------------:|-----------------------------:|-------------:|
+| morning 07-08 h | Weekday    |       100 |                   1.381 |            0.996 |                        0.81  |        0     |
+| morning 07-08 h | Weekend    |       100 |                   0.844 |            0.619 |                        0.85  |        0     |
+| morning 07-08 h | 2026-08-25 |        98 |                   1.26  |            0.9   |                        0.714 |        0     |
+| morning 07-08 h | 2026-08-26 |        98 |                   1.407 |            1.084 |                        0.714 |        0     |
+| morning 07-08 h | 2026-08-31 |        99 |                   1.488 |            0.991 |                        0.808 |        0     |
+| evening 17 h    | Weekday    |       100 |                   1.314 |            1.132 |                        0.63  |        0.003 |
+| evening 17 h    | Weekend    |       100 |                   0.824 |            0.919 |                        0.44  |        0.006 |
+| evening 17 h    | 2026-08-25 |        97 |                   1.15  |            1.091 |                        0.536 |        0.415 |
+| evening 17 h    | 2026-08-26 |        97 |                   1.44  |            1.142 |                        0.67  |        0     |
+| evening 17 h    | 2026-08-27 |        99 |                   1.5   |            1.24  |                        0.677 |        0     |
+| evening 17 h    | 2026-08-31 |        99 |                   1.104 |            1.095 |                        0.444 |        0.302 |
+
+* **S3 repeatability of the weekend label:** Spearman between Saturday and Sunday weekend ratios = 0.48 (p = 3.2e-07, 100 cameras).
+* **S5 zones:** crowded = weekday PCU per lane >= 4.99 (top quartile); transit hotspots (crowded and rail <= 500 m) = 14; walk-campaign zones (walk score top quartile and PM2.5 at or below the median) = 3.
+
+**Does scraped context separate leisure from commuter cameras?** (exploratory)
+
+| variable     |   leisure_median |   commuter_median |   rest_median |   spearman_with_weekend_ratio |   spearman_p |   n_leisure |   n_commuter |
+|:-------------|-----------------:|------------------:|--------------:|------------------------------:|-------------:|------------:|-------------:|
+| n_notable    |                4 |               1   |             1 |                         0.093 |        0.359 |          15 |            6 |
+| n_attraction |                2 |               1   |             1 |                         0.024 |        0.812 |          15 |            6 |
+| n_food       |               26 |               7.5 |            12 |                         0.063 |        0.53  |          15 |            6 |
+| destinations |               50 |              14.5 |            18 |                         0.083 |        0.41  |          15 |            6 |
+| walk_infra_m |            10379 |            7230   |          8140 |                         0.082 |        0.418 |          15 |            6 |

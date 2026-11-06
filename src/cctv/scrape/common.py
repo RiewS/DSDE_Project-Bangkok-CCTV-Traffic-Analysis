@@ -19,8 +19,8 @@ SILVER_EXT.mkdir(parents=True, exist_ok=True)
 
 
 def cached_get(source: str, url: str, params: dict | None = None, method: str = 'GET', data: dict | None = None,
-               as_json: bool = True, sleep: float = 0.0, retries: int = 4, timeout: int = 90):
-    """GET/POST with a file cache keyed by the request; returns parsed JSON (or text)."""
+               as_json: bool = True, sleep: float = 0.0, retries: int = 4, timeout: int = 90, verify=True):
+    """GET/POST with a file cache keyed by the request; returns parsed JSON (or text). `verify` = True or a CA-bundle path (never False)."""
     key = hashlib.sha1(json.dumps([method, url, params, data], sort_keys=True).encode()).hexdigest()[:16]
     folder = RAW_EXT / source
     folder.mkdir(parents=True, exist_ok=True)
@@ -31,7 +31,7 @@ def cached_get(source: str, url: str, params: dict | None = None, method: str = 
     last = None
     for attempt in range(retries):
         try:
-            r = requests.request(method, url, params=params, data=data, timeout=timeout,
+            r = requests.request(method, url, params=params, data=data, timeout=timeout, verify=verify,
                                  headers={'User-Agent': USER_AGENT, 'Accept': 'application/json' if as_json else '*/*'})
             if r.status_code == 429 or r.status_code >= 500:
                 raise requests.HTTPError(f'{r.status_code}', response=r)

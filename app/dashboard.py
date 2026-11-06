@@ -71,7 +71,7 @@ def load_analysis():
               'friday_by_kind', 'friday_vs_reference', 'citywide_day_hour', 'vehicle_mix_summary', 'vehicle_mix_camera', 'vehicle_mix_daily',
               'vehicle_mix_drivers', 'leisure_context', 'evening_peak_days', 'weekday_index_variants', 'evening_peak_context',
               'scraped_weather_value', 'scraped_hypotheses', 'scraped_lunch_camera', 'scraped_predictability', 'scraped_checks',
-              'rain_robust', 'rain_dose', 'rain_visibility', 'rain_roads', 'truck_hourly', 'truck_ramp', 'truck_roads', 'story_rhythm', 'story_rush', 'story_peak_hours', 'story_reliability', 'story_targets', 'story_zones', 'story_guide', 'story_guide_traffic', 'story_guide_summary', 'story_context_test', 'story_aq_stations', 'office_motorcycle_camera', 'office_motorcycle_bins', 'office_motorcycle_stats', 'context_prereg']:   # added later: optional
+              'truck_hourly', 'truck_ramp', 'truck_roads', 'story_rhythm', 'story_rush', 'story_peak_hours', 'story_reliability', 'story_targets', 'story_zones', 'story_guide', 'story_guide_summary', 'story_guide_hero', 'office_motorcycle_camera', 'office_motorcycle_bins', 'office_motorcycle_stats', 'context_prereg']:   # added later: optional
         if (config.GOLD / f'{n}.parquet').exists():
             out[n] = pd.read_parquet(config.GOLD / f'{n}.parquet')
     return out
@@ -121,28 +121,28 @@ an = load_analysis()
 def render_commuter_leisure():
     """map of weekend / weekday traffic per camera + ranking bars (shown in the Insights tab)"""
     cx = an['commuter_leisure'].merge(cams[['camera_id', 'latitude', 'longitude', 'location_en', 'district_en']], on='camera_id', how='left')
-    st.caption('Weekend ÷ weekday traffic (PCU, 09–17 h) for the same camera. Weekday baseline = Mon–Thu (Friday 28 Aug left out); weekend = Sat + Sun. '
+    st.caption('Weekend traffic as % of weekday traffic, 09–17 h, for the same camera (all vehicles, weighted by size; Friday 28 Aug left out). '
                'One weekend only, so treat single cameras as indicative.')
     kcol = {'busier on weekends': [201, 133, 0], 'in between': [139, 145, 154], 'commuter corridor': [144, 133, 233]}
-    cx['color'] = cx.kind.map(kcol); cx['label'] = cx.location_en.fillna('camera ' + cx.camera_id); cx['ratio'] = cx.weekend_ratio.round(2)
+    cx['color'] = cx.kind.map(kcol); cx['label'] = cx.location_en.fillna('camera ' + cx.camera_id); cx['ratio'] = (100 * cx.weekend_ratio).round().astype(int).astype(str) + '%'
     l1, l2 = st.columns([1.3, 1])
     l1.pydeck_chart(pdk.Deck(
         layers=[pdk.Layer('ScatterplotLayer', cx, get_position='[longitude, latitude]', get_fill_color='color', get_radius=260, radius_min_pixels=6,
                           radius_max_pixels=16, stroked=True, get_line_color=[255, 255, 255], line_width_min_pixels=2, pickable=True)],
         initial_view_state=pdk.ViewState(latitude=cx.latitude.mean(), longitude=cx.longitude.mean(), zoom=10.3),
-        tooltip={'text': '{label}\n{district_en}\nweekend ÷ weekday: {ratio}\n{kind}'}, map_style=None))
-    l1.caption('Yellow = busier at weekends (ratio ≥ 1.0) · violet = commuter corridor (< 0.7) · grey = in between. Hover a dot for its name.')
+        tooltip={'text': '{label}\n{district_en}\nweekend as % of weekday: {ratio}\n{kind}'}, map_style=None))
+    l1.caption('Yellow = busier at weekends (100% or more) · violet = work road (under 70%) · grey = in between. Hover a dot for its name.')
     khex = {'busier on weekends': '#c98500', 'in between': '#8b919a', 'commuter corridor': '#9085e9'}
     rank = pd.concat([cx.nlargest(8, 'weekend_ratio'), cx.nsmallest(8, 'weekend_ratio')]).drop_duplicates('camera_id')
     rank['name'] = rank.camera_id + ' · ' + rank.label.map(short_loc)
     l2.markdown('**The 8 most weekend-like and 8 most commuter-only cameras**')
     l2.altair_chart(alt.layer(
         alt.Chart(rank).mark_bar(cornerRadiusEnd=3).encode(
-            y=alt.Y('name:N', sort='-x', title=None, axis=alt.Axis(labelOverlap=False, labelLimit=170)), x=alt.X('weekend_ratio:Q', title='weekend ÷ weekday traffic'),
+            y=alt.Y('name:N', sort='-x', title=None, axis=alt.Axis(labelOverlap=False, labelLimit=170)), x=alt.X('weekend_ratio:Q', title='Weekend as % of Weekday', axis=alt.Axis(format='%')),
             color=alt.Color('kind:N', scale=alt.Scale(domain=list(khex), range=list(khex.values())), legend=None),
-            tooltip=['label', 'district_en', alt.Tooltip('weekend_ratio:Q', format='.2f', title='weekend ÷ weekday'), 'kind']),
+            tooltip=['label', 'district_en', alt.Tooltip('weekend_ratio:Q', format='.0%', title='weekend as % of weekday'), 'kind']),
         alt.Chart(pd.DataFrame({'x': [1]})).mark_rule(color='gray', strokeDash=[4, 3]).encode(x='x:Q')).properties(height=26 * len(rank) + 30), width='stretch')
-    l2.caption('Dashed line = 1.0: the weekend is as busy as a weekday.')
+    l2.caption('Dashed line = 100%: the weekend is as busy as a weekday.')
 
 # ---------------- Overview ----------------
 with tab_over:
@@ -489,40 +489,43 @@ with tab_ins:
         HOT, WALK, GREYC = '#d55181', '#199e70', '#6b7280'                                    # chapter-5 emphasis hues (each used alone against grey)
         INK, SOFT = '#e6e8eb', '#9aa0a6'
         st.markdown("""<style>
-        .act{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#c3c6cc;margin:3.4rem 0 .2rem;padding-top:.8rem;border-top:1px solid #3a3f48}
-        .kicker{font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;color:#9aa0a6;margin:2.6rem 0 -.5rem}
+        .split{border-top:1px solid #3a3f48;margin:3.2rem 0 1.6rem}
+        .act{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#c3c6cc;margin:0 0 .2rem}
         .sowhat{font-size:1.1rem;line-height:1.6;margin:.1rem 0 1rem}
         .limit{font-size:.92rem;line-height:1.5;color:#b4b9c1;border-left:3px solid #596070;padding:.2rem .9rem;margin:.8rem 0 .4rem}
         .bridge{font-size:1rem;font-style:italic;color:#c3c6cc;margin:1.4rem 0 .2rem}
         .use{font-size:.98rem;line-height:1.55;border-left:3px solid #c98500;padding:.3rem .9rem;margin:.6rem 0 .8rem;background:rgba(201,133,0,.06)}
+        .sect{font-size:1.02rem;font-weight:700;margin:1.8rem 0 .6rem}
         .ctitle{font-weight:600;margin:.2rem 0 .1rem}.csub{font-size:.85rem;color:#9aa0a6;margin-bottom:.3rem}
-        .card{border:1px solid #3a3f48;border-radius:8px;padding:.7rem .9rem;margin-bottom:.8rem;font-size:.92rem;line-height:1.5}
-        .card b.t{font-size:1rem}
         </style>""", unsafe_allow_html=True)
 
-        CH = [dict(act='Who is on the road, when and where', title='Motorcycles, Bus and Trucks drops on weekend', lvl=3, why='9 cameras in 10, dry hours too, both weekend days'),
+        CH = [dict(act='Who is on the road, and where', title='Motorcycles, buses and trucks drop at weekends; cars do not', lvl=3, why='9 cameras in 10, dry hours too, both weekend days'),
               dict(title='Motorcycles stay home at weekends where offices are', lvl=2, why='repeats on Saturday and Sunday; offices come from volunteer-mapped OSM'),
               dict(title='Work roads empty out at weekends; leisure spots fill up', lvl=2, why='the city-wide drop is solid; single cameras repeat only moderately'),
-              dict(act='What to do with it', title='Campaign timing: motorcyclists on weekday work roads, crowds at weekend leisure spots', lvl=0, why='uses chapters 1–3'),
+              dict(act='When they move', title='The rush hour is a motorcycle rush', lvl=3, why='morning rush at 8 cameras in 10, on every weekday'),
+              dict(title='The cameras can see a weekday truck curfew', lvl=2, why='clear on all 5 weekdays, absent at weekends; the rule\'s hours are unverified'),
+              dict(act='What to do with it', title='Campaign timing: motorcyclists on weekday work roads, crowds at weekend leisure spots', lvl=0, why='uses the findings above'),
               dict(title='Crowded roads next to rail, and where walking meets cleaner air', lvl=0, why='traffic + OSM rail, walkways and places + Air4Thai station PM2.5'),
-              dict(title='A weekend guide that says when to go and how, not only where', lvl=0, why='weekend car traffic by hour + OSM rail + Wikidata / OSM places'),
-              dict(act='The daily rhythm', title='The rush hour is a motorcycle rush', lvl=3, why='morning rush at 8 cameras in 10, on every weekday'),
-              dict(title='The cameras can see a weekday truck curfew', lvl=2, why='clear on all 5 weekdays, absent at weekends; the rule\'s hours are unverified')]
+              dict(title='A weekend guide: go in the calm hours, by train', lvl=0, why='weekend car traffic by hour + OSM rail + Wikidata / OSM places')]
         dots = lambda s: '●' * s + '○' * (3 - s)
         day_scale = alt.Scale(domain=list(DAY), range=list(DAY.values()))
 
         def chapter(n, sowhat, sources):
             c = CH[n - 1]
+            st.markdown('<div class="split"></div>', unsafe_allow_html=True)
             if c.get('act'):
                 st.markdown(f'<div class="act">{c["act"]}</div>', unsafe_allow_html=True)
-            tag = f'evidence {dots(c["lvl"])}' if c['lvl'] else 'what to do with it · ' + c['why']
-            st.markdown(f'<div class="kicker">Chapter {n} of {len(CH)} &nbsp;·&nbsp; {tag}</div>', unsafe_allow_html=True)
             st.subheader(c['title'])
             st.markdown(f'<div class="sowhat">{sowhat}</div>', unsafe_allow_html=True)
             st.caption(f'Data used: {sources}')
 
         def limit(text):
-            st.markdown(f'<div class="limit"><b>Watch out:</b> {text}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="limit"><b>Caveat:</b> {text}</div>', unsafe_allow_html=True)
+
+        def section(title):
+            """always-visible block (was a collapsed expander): a small heading, then the content"""
+            st.markdown(f'<div class="sect">{title}</div>', unsafe_allow_html=True)
+            return st.container()
 
         def use(text):
             st.markdown(f'<div class="use"><b>Use it:</b> {text}</div>', unsafe_allow_html=True)
@@ -567,28 +570,28 @@ with tab_ins:
             except Exception:
                 return default
         _vk = h_all[~h_all.low_coverage.astype(bool) & (h_all.date.astype(str) != '2026-08-28') & h_all.hour.between(9, 17)]
-        _vm = _vk.groupby(_vk.is_weekend.astype(bool))[['mean_car_like', 'mean_motorcycle']].mean()
+        _vm = _vk.groupby(_vk.is_weekend.astype(bool))[['mean_car_like', 'mean_motorcycle', 'mean_heavy']].mean()
         _ob = an.get('office_motorcycle_bins'); _cl = an.get('commuter_leisure')
         _ru = an.get('story_rush'); _gs = an.get('story_guide_summary'); _zn = an.get('story_zones'); _tr = an.get('truck_ramp'); _tg = an.get('story_targets')
         _am = _ru[(_ru.window.str.startswith('morning')) & (_ru.scope == 'Weekday')].iloc[0] if _ru is not None else None
         _tm = _num(lambda: (lambda t: t.moto_wd_peak.sum() / t.moto_we_peak.sum() - 1)(_tg.dropna(subset=['moto_wd_peak', 'moto_we_peak']).nlargest(10, 'moto_wd_peak')))
-        KT = [('Who is on the road, when and where', [
-                  (_num(lambda: f'{_vm.loc[True, "mean_motorcycle"] / _vm.loc[False, "mean_motorcycle"] - 1:+.0%}'), 'Motorcycles, Bus and Trucks drops on weekend',
-                   _num(lambda: f'motorcycles −30% at weekends.'), 1),
+        KT = [('Who is on the road, and where', [
+                  (_num(lambda: f'{_vm.loc[True, "mean_motorcycle"] / _vm.loc[False, "mean_motorcycle"] - 1:+.0%}'), 'Motorcycles, buses and trucks drop at weekends; cars do not',
+                   _num(lambda: f'motorcycles {_vm.loc[True, "mean_motorcycle"] / _vm.loc[False, "mean_motorcycle"] - 1:+.0%}, buses and trucks {_vm.loc[True, "mean_heavy"] / _vm.loc[False, "mean_heavy"] - 1:+.0%}, cars only {_vm.loc[True, "mean_car_like"] / _vm.loc[False, "mean_car_like"] - 1:+.0%}'), 1),
                   (_num(lambda: f'{100 * _ob[_ob.office_group == "none"].motorcycles.iloc[0]:.0f}→{100 * _ob[_ob.office_group != "none"].motorcycles.mean():.0f}%'), 'Motorcycles stay home where offices are',
                    'weekend motorcycle level: no office nearby → any office', 2),
                   (_num(lambda: f'{_cl.weekend_ratio.median():.0%}'), 'Work roads empty out; leisure spots fill up',
                    _num(lambda: f'median traffic kept at weekends; {int((_cl.kind == "busier on weekends").sum())} spots get busier'), 3)]),
-              ('What to do with it', [
-                  (_num(lambda: f'{_tm:+.0%}'), 'Reach riders on weekday rush hours', 'more motorcycles at the 10 busiest work-road spots than at weekends', 4),
-                  (_num(lambda: f'{int(_zn.transit_hotspot.sum())} · {int(_zn.walk_zone.sum())}'), 'Train for crowded roads, walk where air is clean',
-                   'crowded roads next to rail · walkable spots with cleaner air', 5),
-                  (_num(lambda: f'{_gs.cars_change_weekend.median():+.0%}'), 'Weekend guide: go calm, go by train',
-                   _num(lambda: f'cars at leisure spots; calm hours have {abs(_gs.calm_vs_busy.median()):.0%} fewer'), 6)]),
-              ('The daily rhythm', [
-                  (_num(lambda: f'×{_am.motorcycles_vs_midday:.2f}'), 'The rush hour is a motorcycle rush', _num(lambda: f'motorcycles at 07–08 h vs midday; cars ×{_am.cars_vs_midday:.2f}'), 7),
+              ('When they move', [
+                  (_num(lambda: f'×{_am.motorcycles_vs_midday:.2f}'), 'The rush hour is a motorcycle rush', _num(lambda: f'motorcycles at 07–08 h vs midday; cars ×{_am.cars_vs_midday:.2f}'), 4),
                   (_num(lambda: f'×{np.exp(_tr[(_tr.window.str.startswith("morning")) & (_tr.day_type == "Mon-Fri")].log_change.iloc[0]):.1f}'), 'Cameras can see a weekday truck curfew',
-                   'trucks, late vs early morning; none at weekends', 8)])]
+                   'trucks, late vs early morning; none at weekends', 5)]),
+              ('What to do with it', [
+                  (_num(lambda: f'{_tm:+.0%}'), 'Reach riders on weekday rush hours', 'more motorcycles at the 10 busiest work-road spots than at weekends', 6),
+                  (_num(lambda: f'{int(_zn.transit_hotspot.sum())}'), 'Crowded roads sit next to a train station',
+                   _num(lambda: f'ask drivers to take the train there; for walking, only {int(_zn.walk_zone.sum())} walkable spots also have cleaner air'), 7),
+                  (_num(lambda: f'{_gs.cars_change_weekend.median():+.0%}'), 'Weekend guide: go calm, go by train',
+                   _num(lambda: f'cars at leisure spots; calm hours have {abs(_gs.calm_vs_busy.median()):.0%} fewer'), 8)])]
         st.markdown("""<style>
         .kt{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin:.4rem 0 .6rem}
         .ktc{border:1px solid #3a3f48;border-radius:10px;padding:.8rem 1rem .5rem;background:rgba(255,255,255,.02)}
@@ -598,38 +601,40 @@ with tab_ins:
         .ktn{flex:0 0 5.6rem;font-size:1.55rem;font-weight:700;line-height:1.1;white-space:nowrap}
         .ktt{font-weight:600;font-size:.96rem;line-height:1.3}
         .kts{font-size:.8rem;color:#9aa0a6;line-height:1.35}
-        .kte{color:#7d838c;white-space:nowrap}
         </style>""", unsafe_allow_html=True)
         st.markdown('#### Key takeaways')
         html = '<div class="kt">'
         for act, items in KT:
             html += f'<div class="ktc"><div class="kth">{act}</div>'
             for big, title, sub, n in items:
-                lvl = CH[n - 1]['lvl']
                 html += (f'<div class="kti"><div class="ktn">{big}</div><div><div class="ktt">{title}</div>'
-                         f'<div class="kts">{sub} <span class="kte">· #{n}{" " + dots(lvl) if lvl else ""}</span></div></div></div>')
+                         f'<div class="kts">{sub}</div></div></div>')
             html += '</div>'
         st.markdown(html + '</div>', unsafe_allow_html=True)
-        st.caption('One week (Tue 25 – Mon 31 Aug 2026), 100 cameras · #n = chapter below · ●●● strong, ●●○ moderate; chapters 4–6 are uses of the findings · '
-                   'every comparison sets a camera against itself, so a detector that misses a constant share of vehicles cancels out.')
+        st.caption('One week (Tue 25 – Mon 31 Aug 2026), 100 cameras. Every comparison sets a camera against itself, so a detector that misses a constant share of vehicles cancels out.')
 
         # =====================================================================================================================
         # 1 · weekdays motorcycles, weekends cars
         # =====================================================================================================================
         vm, vc, vd, vdr = an['vehicle_mix_summary'], an['vehicle_mix_camera'], an['vehicle_mix_daily'], an['vehicle_mix_drivers']
+        vm['scenario'] = vm.scenario.replace({'Saturday only': 'saturday only', 'Sunday only': 'sunday only'})
         order_g = ['cars / vans / pickups', 'motorcycles', 'buses / trucks']
         vh = h_all[~h_all.low_coverage.astype(bool) & (h_all.date.astype(str) != '2026-08-28') & h_all.hour.between(7, 18)].assign(days=lambda d: np.where(d.is_weekend.astype(bool), 'Weekend', 'Weekday'))
         vt = vh[vh.hour.between(9, 17)].groupby('days')[['mean_car_like', 'mean_motorcycle', 'mean_heavy']].mean().rename(columns={'mean_car_like': order_g[0], 'mean_motorcycle': order_g[1], 'mean_heavy': order_g[2]})
         chg = {g: vt.loc['Weekend', g] / vt.loc['Weekday', g] - 1 for g in order_g}
         vc2 = vc.dropna(subset=['car_ratio', 'moto_ratio']); share_cams = float((vc2.moto_ratio < vc2.car_ratio).mean())
-        chapter(1, f'Compare weekday with a weekend: the number of cars is hardly changes ({chg[order_g[0]]:+.0%}), but motorcycles drop by <b>{abs(chg[order_g[1]]):.0%}</b> '
+        chapter(1, f'Compare a weekday with a weekend: the number of cars hardly changes ({chg[order_g[0]]:+.0%}), but motorcycles drop by <b>{abs(chg[order_g[1]]):.0%}</b> '
                    f'and buses and trucks by {abs(chg[order_g[2]]):.0%}.', 'camera counts · Open-Meteo rain (dry-hours check) · OpenStreetMap lanes')
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric('Motorcycles', f'{chg[order_g[1]]:+.0%}'); m2.metric('Cars/Vans/Pickups', f'{chg[order_g[0]]:+.0%}'); m3.metric('Buses/Trucks', f'{chg[order_g[2]]:+.0%}'); m4.metric('Cameras where fell more', f'{share_cams:.0%}')
         st.caption('Change from weekday to weekend in vehicles in view, 09–17 h, averaged over 100 cameras.')
-        g1, g2 = st.columns(2)
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric('Motorcycles', f'{chg[order_g[1]]:+.0%}'); m2.metric('Cars/Vans/Pickups', f'{chg[order_g[0]]:+.0%}'); m3.metric('Buses/Trucks', f'{chg[order_g[2]]:+.0%}'); m4.metric('Motorcycles fell more than cars', f'{share_cams:.0%}')
+        
+        # g1, g2 = st.columns(2)
+        # g1 = st.columns(1)[0]
+        limit('One weekend only. Friday 28 Aug is left out because it was unusually busy.')
+                
+        g1 = st.container()
         with g1:
-            ctitle('Vehicles in view per camera snapshot', '09–17 h; each row is one vehicle type, weekday → weekend')
             dm = pd.DataFrame({'vehicle': order_g, 'Weekday': [vt.loc['Weekday', g] for g in order_g], 'Weekend': [vt.loc['Weekend', g] for g in order_g]})
             xmax = float(dm[['Weekday', 'Weekend']].max().max()); dm['xlab'] = xmax * 1.22; dm['lab'] = [f'{chg[g]:+.0%}' for g in order_g]
             long = dm.melt('vehicle', value_vars=['Weekday', 'Weekend'], var_name='days', value_name='in_view')
@@ -641,36 +646,32 @@ with tab_ins:
                 alt.Chart(hi).mark_text(align='left', dx=14, fontSize=12, color=INK).encode(y=yv, x='in_view:Q', text=alt.Text('in_view:Q', format='.1f')),
                 alt.Chart(lo).mark_text(align='right', dx=-14, fontSize=12, color=INK).encode(y=yv, x='in_view:Q', text=alt.Text('in_view:Q', format='.1f')),
                 alt.Chart(dm).mark_text(align='left', fontSize=17, fontWeight='bold', color=INK).encode(y=yv, x='xlab:Q', text='lab:N')).properties(height=260), width='stretch')
-        with g2:
-            ctitle('Motorcycles per 100 cars, through the day', 'the gap is there from morning to evening')
-            mo = vh.groupby(['days', 'hour'])[['mean_motorcycle', 'mean_car_like']].sum().reset_index(); mo['per100'] = 100 * mo.mean_motorcycle / mo.mean_car_like
-            g2.altair_chart(alt.Chart(mo).mark_line(strokeWidth=2.5).encode(
-                x=alt.X('hour:Q', title='hour of day', axis=alt.Axis(tickMinStep=1, format='d')), y=alt.Y('per100:Q', title='motorcycles per 100 cars', scale=alt.Scale(zero=True)),
-                color=alt.Color('days:N', scale=day_scale, legend=alt.Legend(title=None, orient='top')), tooltip=['days', 'hour', alt.Tooltip('per100:Q', format='.0f')]).properties(height=260), width='stretch')
-        limit('One weekend only. Friday 28 Aug is left out because it was unusually busy. The detector is weak on motorcycles at strict box overlap, but it misses a similar share on both day types, so the real gap is if anything larger.')
-        with st.expander('Does it hold up? Four checks'):
-            scens = ['all weather', 'dry hours only', 'Saturday only', 'Sunday only']
+        
+        with section('Share of weekday traffic that is still there at weekends'):
+            scens = ['all weather', 'dry hours only', 'saturday only', 'sunday only']
             vmv = lambda s, g: float(vm[(vm.scenario == s) & (vm.group == g)].weekend_over_weekday.iloc[0])
-            ctitle('Share of weekday traffic that is still there at weekends', 'same camera; whisker = 90% range across 100 cameras; 1.0 = as busy as a weekday')
-            sel = vm[vm.scenario.isin(scens) & vm.group.isin(order_g)]
+            ctitle('same camera; whisker = 90% range across 100 cameras', '100% = as busy as a weekday')
+            sel = vm[vm.scenario.isin(scens) & vm.group.isin(order_g)].assign(pct=lambda d: 100 * d.weekend_over_weekday, lo=lambda d: 100 * d.ci_low, hi=lambda d: 100 * d.ci_high).assign(lab=lambda d: d.pct.round().astype(int).astype(str) + '%')
             bars = alt.Chart(sel).encode(x=alt.X('scenario:N', sort=scens, title=None, axis=alt.Axis(labelAngle=0, labelLimit=100)), xOffset=alt.XOffset('group:N', sort=order_g))
             st.altair_chart(alt.layer(
-                bars.mark_bar(cornerRadiusEnd=3, size=22).encode(y=alt.Y('weekend_over_weekday:Q', title='weekend ÷ weekday', scale=alt.Scale(domain=[0, 1.2])),
+                bars.mark_bar(cornerRadiusEnd=3, size=22).encode(y=alt.Y('pct:Q', title='Weekend as % of Weekday', scale=alt.Scale(domain=[0, 120])),
                                                                 color=alt.Color('group:N', sort=order_g, scale=alt.Scale(domain=order_g, range=list(VEH.values())), legend=alt.Legend(title=None, orient='top')),
-                                                                tooltip=['scenario', 'group', alt.Tooltip('weekend_over_weekday:Q', format='.2f'), alt.Tooltip('ci_low:Q', format='.2f'), alt.Tooltip('ci_high:Q', format='.2f'), 'cameras']),
-                bars.mark_rule(strokeWidth=1.5, color='#c3c6cc').encode(y='ci_low:Q', y2='ci_high:Q'), ref(y=1)).properties(height=280), width='stretch')
+                                                                tooltip=['scenario', 'group', alt.Tooltip('pct:Q', format='.0f', title='weekend as % of weekday'), alt.Tooltip('lo:Q', format='.0f', title='90% low'), alt.Tooltip('hi:Q', format='.0f', title='90% high'), 'cameras']),
+                bars.mark_rule(strokeWidth=1.5, color='#c3c6cc').encode(y='lo:Q', y2='hi:Q'),
+                bars.mark_text(dy=-9, fontSize=13, fontWeight='bold', color=INK).encode(y='hi:Q', text='lab:N'), ref(y=100)).properties(height=300), width='stretch')
             dr = vdr.set_index('term'); ln = dr.loc['lanes (per extra lane)']
-            st.markdown(f'- **Not the weather:** motorcycles keep {vmv("all weather", "motorcycles"):.2f} of their weekday traffic in all weather and {vmv("dry hours only", "motorcycles"):.2f} in dry hours only.\n'
-                        f'- **Not one odd day:** {vmv("Saturday only", "motorcycles"):.2f} on Saturday and {vmv("Sunday only", "motorcycles"):.2f} on Sunday, against {vmv("all weather", "cars / vans / pickups"):.2f} for cars.\n'
-                        f'- **Not one kind of road:** the drop appears on every road class (median 0.66–0.79); wider roads (OSM lanes) lose more motorcycles (p = {ln.p_value:.3f}).\n'
-                        f'- **Not a few cameras:** motorcycles fell more than cars at {share_cams:.0%} of cameras.')
-        bridge('So who are the missing weekend motorcyclists? Chapter 2 looks at <i>where</i> they disappear.')
+            st.markdown(f'- **Not the weather,** motorcycles keep {vmv("all weather", "motorcycles"):.0%} of their weekday traffic in all weather and {vmv("dry hours only", "motorcycles"):.0%} in dry hours only.\n'
+                        f'- **Not one odd day,** {vmv("saturday only", "motorcycles"):.0%} on Saturday and {vmv("sunday only", "motorcycles"):.0%} on Sunday, against {vmv("all weather", "cars / vans / pickups"):.0%} for cars.\n'
+                        f'- **Not one kind of road,** the drop appears on every road class (median 66–79%); wider roads (lane counts from OpenStreetMap) lose more motorcycles (about 1 in {max(2, round(1 / ln.p_value)):,} chance of luck).\n'
+                        f'- **Not a few cameras,** motorcycles fell more than cars at {share_cams:.0%} of cameras.')
+        bridge('So who are the missing weekend motorcyclists, and <i>where</i> do they disappear?')
 
         # =====================================================================================================================
         # 2 · offices
         # =====================================================================================================================
         if 'office_motorcycle_camera' in an:
             oc, ob, os_, pre = an['office_motorcycle_camera'], an['office_motorcycle_bins'], an['office_motorcycle_stats'].set_index('outcome'), an.get('context_prereg')
+            os_.index = os_.index.str.replace('Saturday only', 'saturday only').str.replace('Sunday only', 'sunday only')
             b0, b1 = ob[ob.office_group == 'none'].iloc[0], ob[ob.office_group != 'none']
             chapter(2, f'Where no office is mapped nearby, weekend motorcycle traffic is {b0.motorcycles:.0%} of the weekday level. Wherever there is at least one office it falls to about <b>{b1.motorcycles.mean():.0%}</b>. '
                        f'Cars show no such step. The motorcycle is Bangkok\'s commuter vehicle.', 'camera counts · OpenStreetMap offices within 300 m of each camera')
@@ -695,16 +696,27 @@ with tab_ins:
                                                                    tooltip=['office_group', 'vehicle', alt.Tooltip('pct:Q', format='.0f'), 'cameras']),
                     vb.mark_text(dy=-9, fontSize=13, fontWeight='bold', color=INK).encode(y='pct:Q', text='lab:N'), ref(y=100)).properties(height=330), width='stretch')
                 p2.caption('Cameras per group: ' + ' · '.join(f'{r.office_group} = {int(r.cameras)}' for r in ob.itertuples()) + '.')
-            limit('It is a step (any office vs none), not a gradient, and OpenStreetMap is volunteer-mapped, so "none" may partly mean "not mapped". It was one of 10 exploratory tests (still significant after correcting for 10).')
-            with st.expander('Checks, and the place ideas we ruled out'):
-                st.markdown(f'- **Motorcycles:** coefficient per log office {os_.loc["motorcycles", "coef_per_log_office"]:+.3f} (p = {os_.loc["motorcycles", "p_value"]:.3f}, standard errors clustered by district).\n'
-                            f'- **Repeats on each weekend day:** Saturday alone p = {os_.loc["motorcycles, Saturday only", "p_value"]:.2f}, Sunday alone p = {os_.loc["motorcycles, Sunday only", "p_value"]:.3f}.\n'
-                            f'- **Cars do not move:** p = {os_.loc["cars / vans / pickups", "p_value"]:.2f}.')
+            limit('The finding is "office area vs no office area", not "more offices, bigger drop". "No office" may also mean "not on the map": '
+                  'OpenStreetMap is edited by volunteers, so some office blocks may be missing.')
+            with section('Checks, and the ideas we ruled out'):
+                st.markdown('- ✓ More offices, bigger weekend drop: very unlikely to be luck.\n'
+                            '- ✓ Cars do not change: this is about motorcycles, not all traffic.')
                 if pre is not None:
-                    ctitle('Place ideas fixed in advance (`docs/prereg_osm_context.md`)', 'none survives correction for four tests; schools even have the wrong sign')
-                    pt = pre.assign(Result=lambda d: np.where(d.supported, 'supported', 'not supported'))[['id', 'hypothesis', 'p_value', 'p_holm', 'Result']].rename(columns={'id': 'ID', 'hypothesis': 'Idea', 'p_value': 'p', 'p_holm': 'p corrected'})
-                    st.dataframe(pt.round(2), hide_index=True, width='stretch')
-        bridge('Motorcyclists are commuters. Add the cars and every other vehicle, and the same split shows up on the map as work roads and leisure spots.')
+                    ctitle('Four other place ideas, none held up')
+                    idea = {'H1': 'Schools nearby → a bigger morning rush', 'H2': 'Malls nearby → busier weekends', 'H3': 'A hospital within 500 m → busier weekends', 'H4': 'Offices nearby → quieter weekends (all vehicles)'}
+                    pt = pd.DataFrame({'Idea we tested': [idea.get(r.id, r.hypothesis) for r in pre.itertuples()],
+                                       'What the data showed': [('Went the opposite way' if not r.sign_as_expected else 'Right direction, but too weak to trust') for r in pre.itertuples()],
+                                       'Adjusted p-value': [f'{r.p_holm:.2f}' for r in pre.itertuples()],
+                                       'Held up?': ['✓ Yes' if r.supported else '✗ No' for r in pre.itertuples()]})
+                    st.dataframe(pt, hide_index=True, width='stretch')
+                    best = pre.sort_values('p_value').iloc[0]
+                    st.markdown(f'**Method.** Each idea is a regression across the 100 cameras (controls: number of lanes, road class; robust standard errors). '
+                                f'The p-value is the probability of finding an association at least this strong if the place feature had no true effect (the null hypothesis).\n\n'
+                                f'**Multiple testing.** Four hypotheses were tested at once, which raises the chance that one passes by luck. The p-values are therefore adjusted with the Holm–Bonferroni method, '
+                                f'so the 5% significance level applies to the whole set of four. The table shows these adjusted p-values '
+                                f'(strongest idea, {idea.get(best.id, best.hypothesis).split(" → ")[0].lower()}: raw p = {best.p_value:.2f}, adjusted p = {best.p_holm:.2f}).\n\n'
+                                f'**Decision rule.** An idea counts as supported only if its adjusted p-value is below 0.05 and the effect has the predicted sign. None of the four does.')
+        bridge('Motorcyclists are commuters. Add the cars and every other vehicle, and the same weekday–weekend split shows up on the map as work roads and leisure spots.')
 
         # =====================================================================================================================
         # 3 · work roads vs leisure
@@ -716,144 +728,33 @@ with tab_ins:
                    f'{n_com} work roads lose more than 30%, while {n_lei} spots get <i>busier</i> at weekends. '
                    '<span style="color:#c98500">Yellow</span> = busier at weekends, <span style="color:#9085e9">violet</span> = work road.', 'camera counts · OpenStreetMap shops, food places and lanes')
         q1, q2, q3, q4 = st.columns(4)
-        q1.metric('Median weekend ÷ weekday', f'{cl.weekend_ratio.median():.2f}'); q2.metric('Busier at weekends', f'{n_lei} cameras'); q3.metric('Work roads (lose > 30%)', f'{n_com} cameras')
+        q1.metric('Traffic kept at weekends', f'{cl.weekend_ratio.median():.0%}'); q2.metric('Busier at weekends', f'{n_lei} cameras'); q3.metric('Work roads (lose > 30%)', f'{n_com} cameras')
         if rel is not None:
-            q4.metric('Saturday–Sunday agreement', f'ρ = {rel.spearman.iloc[0]:.2f}')
+            q4.metric('Saturday–Sunday agreement', f'{rel.spearman.iloc[0]:.2f} of 1')
         render_commuter_leisure()
         if rel is not None:
-            with st.expander('Is a single camera\'s label repeatable? Saturday vs Sunday'):
-                ctitle('Each dot is a camera: weekend ÷ weekday on Saturday (x) and on Sunday (y)', 'dots near the diagonal behave the same on both days')
-                rr = rel.merge(cams[['camera_id', 'location_en']], on='camera_id', how='left').assign(label=lambda d: d.location_en.map(short_loc))
-                diag = alt.Chart(pd.DataFrame({'a': [0.3, 1.6], 'b': [0.3, 1.6]})).mark_line(color='#6b7280', strokeDash=[3, 3]).encode(x='a:Q', y='b:Q')
-                st.altair_chart((alt.Chart(rr).mark_circle(size=60, opacity=0.7, color=DAY['Weekend']).encode(
-                    x=alt.X('sat_ratio:Q', title='Saturday ÷ weekday', scale=alt.Scale(domain=[0.3, 1.6])), y=alt.Y('sun_ratio:Q', title='Sunday ÷ weekday', scale=alt.Scale(domain=[0.3, 1.6])),
-                    tooltip=['label', alt.Tooltip('sat_ratio:Q', format='.2f'), alt.Tooltip('sun_ratio:Q', format='.2f')]) + diag).properties(height=320), width='stretch')
-                st.markdown(f'Rank correlation between the two days: **ρ = {rel.spearman.iloc[0]:.2f}** (p = {rel.spearman_p.iloc[0]:.1e}). The city-wide drop is solid, but a single camera\'s label repeats only moderately, '
-                            'so name only the strongest spots (Aoo Tong Nok, Chatuchak Park, Siam / Pathum Wan).')
-                lanes_g = an['vehicle_mix_camera'].dropna(subset=['weekend_ratio', 'lanes']); lan_row = lc[lc.variable == 'lanes'].iloc[0]
-                st.markdown(f'Road width is the clearest scraped marker: Spearman {lan_row.spearman_with_weekend_ratio:+.2f} between OSM lanes and the weekend ratio (p = {lan_row.spearman_p:.3f}): wide roads are work roads.')
+            with section('Do the same spots behave the same on Saturday and on Sunday?'):
+                ctitle('Saturday vs Sunday, camera by camera', 'each dot is one camera · on the dashed line = the same on both days · 100% = as busy as a weekday')
+                rr = rel.merge(cams[['camera_id', 'location_en']], on='camera_id', how='left').assign(label=lambda d: d.location_en.map(short_loc), sat=lambda d: 100 * d.sat_ratio, sun=lambda d: 100 * d.sun_ratio)
+                both_up = (rr.sat >= 100) & (rr.sun >= 100); both_down = (rr.sat < 70) & (rr.sun < 70)
+                rr['group'] = np.where(both_up, 'busier on both days', np.where(both_down, 'lose over 30% on both days', 'in between'))
+                gdom = ['busier on both days', 'lose over 30% on both days', 'in between']; gcol = [DAY['Weekend'], DAY['Weekday'], '#6b7280']
+                diag = alt.Chart(pd.DataFrame({'a': [30, 160], 'b': [30, 160]})).mark_line(color='#8b919a', strokeDash=[3, 3]).encode(x='a:Q', y='b:Q')
+                lab = alt.Chart(pd.DataFrame({'x': [158], 'y': [150], 't': ['same on both days']})).mark_text(align='right', fontSize=11, color='#9aa0a6', angle=315).encode(x='x:Q', y='y:Q', text='t:N')
+                st.altair_chart((alt.Chart(rr).mark_circle(size=70, opacity=0.8).encode(
+                    x=alt.X('sat:Q', title='Saturday traffic as % of weekday', scale=alt.Scale(domain=[30, 160])), y=alt.Y('sun:Q', title='Sunday traffic as % of weekday', scale=alt.Scale(domain=[30, 160])),
+                    color=alt.Color('group:N', sort=gdom, scale=alt.Scale(domain=gdom, range=gcol), legend=alt.Legend(title=None, orient='top')),
+                    tooltip=['label', alt.Tooltip('sat:Q', format='.0f', title='Saturday, % of weekday'), alt.Tooltip('sun:Q', format='.0f', title='Sunday, % of weekday')]) + diag + lab).properties(height=340), width='stretch')
+                lan_row = lc[lc.variable == 'lanes'].iloc[0]
+                one_in_ = lambda pv: f'about 1 in {max(2, round(1 / pv)):,}'
+                st.markdown(f'**Same extreme on both days:** {int(both_up.sum())} cameras are busier at weekends on both days and {int(both_down.sum())} lose more than 30% on both days. These are the spots we name (Aoo Tong Nok, Chatuchak Park, Siam / Pathum Wan).\n\n'
+                            f'**The rest are less steady:** how closely the two days agree is {rel.spearman.iloc[0]:.2f} on a 0–1 scale (0 = not at all, 1 = identical). That is moderate, so one camera on its own is a hint, not a fact.\n\n'
+                            f'**Wide roads are work roads:** the more lanes a road has, the more traffic it loses at weekends ({int(lan_row.n_with_data)} cameras with lane data, {one_in_(lan_row.spearman_p)} chance this is luck).')
         limit('One weekend only. The city-wide pattern is solid; any single camera is a moderate result.')
-        bridge('Now that we know <i>who</i> is on the road, <i>when</i> and <i>where</i>, what can a city team or a campaign do with it?')
+        bridge('We know <i>who</i> is on the road and <i>where</i>. Next: <i>when</i> in the day do they move?')
 
         # =====================================================================================================================
-        # 4 · campaign timing
-        # =====================================================================================================================
-        if has_story:
-            tg = an['story_targets'].copy(); tg['name'] = tg.camera_id + ' · ' + tg.location_en.map(short_loc)
-            tm = tg.dropna(subset=['moto_wd_peak', 'moto_we_peak']).nlargest(10, 'moto_wd_peak')
-            tc = tg.dropna(subset=['cars_we_day', 'cars_wd_day']).assign(gain=lambda d: d.cars_we_day / d.cars_wd_day)
-            tc = tc[tc.gain >= 1].nlargest(10, 'cars_we_day')
-            mgain = tm.moto_wd_peak.sum() / tm.moto_we_peak.sum() - 1
-            chapter(4, f'To reach motorcyclists, go on <b>weekdays at 07–09 and 16–18</b>, on work roads: at the 10 busiest motorcycle spots a weekday rush hour shows <b>{mgain:+.0%}</b> more motorcycles '
-                       'than the same hours at the weekend. To reach families and leisure crowds in cars, go to the leisure spots <b>at weekends</b>.', 'chapters 1–3 · camera counts by hour')
-            c1, c2 = st.columns(2)
-            with c1:
-                ctitle('Motorcyclists: the 10 busiest spots in the weekday rush', 'motorcycles in view per snapshot, average of 07–09 h and 16–18 h; label = weekend vs weekday')
-                c1.altair_chart(dumbbell(tm, 'moto_wd_peak', 'moto_we_peak', 'motorcycles in view'), width='stretch')
-            with c2:
-                ctitle('Weekend crowds: spots where cars are busier at weekends', 'cars in view per snapshot, 11–17 h; the 10 busiest of the cameras that gain cars at weekends; label = weekend vs weekday')
-                c2.altair_chart(dumbbell(tc, 'cars_wd_day', 'cars_we_day', 'cars in view'), width='stretch')
-            use('a motorcycle-safety, helmet or delivery-rider message belongs on weekday-rush roadside media at the left-hand spots, not at weekends. '
-                'A family, shopping or tourism message belongs at the right-hand spots on Saturday and Sunday afternoons.')
-            limit('"In view per snapshot" counts how many vehicles are on screen at once (density), not how many different people pass. It is a fair way to compare spots and hours, not an audience size.')
-            bridge('Busy is not always good. Where is the road most crowded, and where could people leave the car, or walk?')
-
-        # =====================================================================================================================
-        # 5 · crowded roads next to rail, walking and air
-        # =====================================================================================================================
-        if has_story:
-            z = an['story_zones'].copy(); z['label'] = z.location_en.map(short_loc)
-            hot = z[z.transit_hotspot].sort_values('pcu_per_lane_wd', ascending=False)
-            has_aq = 'pm25_sepoct' in z and z.pm25_sepoct.notna().any()
-            rho = stats.spearmanr(z.walk_score, z.pm25_sepoct) if has_aq else None
-            chapter(5, f'<b>{len(hot)} of the most crowded roads</b> (top quarter of traffic per lane) sit within 500 m of a BTS / MRT station: the obvious places to ask drivers to take the train. '
-                       + (f'For walking, there is a catch: <b>the most walkable blocks have the dirtiest air</b> (rank correlation {rho.statistic:+.2f} between our walk score and station PM2.5), '
-                          f'so only {int(z.walk_zone.sum())} highly walkable spots also have cleaner-than-median air.' if has_aq else ''),
-                    'camera counts · OSM lanes, rail stations, walkways, crossings and places · Air4Thai station PM2.5 (Sep–Oct 2026)')
-            k1, k2, k3 = st.columns(3)
-            k1.metric('Crowded roads within 500 m of rail', f'{len(hot)}')
-            if has_aq:
-                k2.metric('Walk score vs PM2.5', f'ρ = {rho.statistic:+.2f}'); k3.metric('Walkable + cleaner air', f'{int(z.walk_zone.sum())} spots')
-            w1, w2 = st.columns(2)
-            with w1:
-                ctitle('Crowded roads next to a rail station', 'pink = top-quarter traffic per lane and a station within 500 m; grey = all other cameras')
-                zm = z.assign(color=lambda d: [hexrgb(HOT) if t else hexrgb(GREYC) for t in d.transit_hotspot], radius=lambda d: np.where(d.transit_hotspot, 260, 150),
-                              ppl=lambda d: d.pcu_per_lane_wd.round(1), rail=lambda d: d.nearest_rail.fillna('–') + ' (' + d.dist_rail_m.round(0).astype('Int64').astype(str) + ' m)')
-                cam_map(zm, '{label}\ntraffic per lane (PCU): {ppl}\nnearest station: {rail}', where=w1)
-                ht = hot[['label', 'nearest_rail', 'dist_rail_m', 'pcu_per_lane_wd']].rename(columns={'label': 'Camera', 'nearest_rail': 'Nearest station', 'dist_rail_m': 'Station (m)', 'pcu_per_lane_wd': 'Traffic per lane'})
-                w1.dataframe(ht.round(1), hide_index=True, width='stretch', height=min(36 * len(ht) + 40, 420))
-            with w2:
-                if has_aq:
-                    ctitle('Walkable blocks and their air', 'each dot is a camera; right = more walkable, up = dirtier air; green = walkable and cleaner than the median')
-                    zz = z.assign(group=np.where(z.walk_zone, 'walkable + cleaner air', 'other cameras'))
-                    w2.altair_chart(alt.layer(
-                        alt.Chart(zz).mark_circle(size=70, opacity=0.85).encode(x=alt.X('walk_score:Q', title='walk score (0–100)'), y=alt.Y('pm25_sepoct:Q', title='PM2.5, Sep–Oct mean (µg/m³)', scale=alt.Scale(zero=False)),
-                                                                                color=alt.Color('group:N', scale=alt.Scale(domain=['walkable + cleaner air', 'other cameras'], range=[WALK, GREYC]), legend=alt.Legend(title=None, orient='top')),
-                                                                                tooltip=['label', alt.Tooltip('walk_score:Q', format='.0f'), alt.Tooltip('pm25_sepoct:Q', format='.1f'), 'aq_station', alt.Tooltip('aq_station_km:Q', format='.1f')]),
-                        alt.Chart(zz).transform_regression('walk_score', 'pm25_sepoct').mark_line(color=INK, strokeWidth=2).encode(x='walk_score:Q', y='pm25_sepoct:Q')).properties(height=330), width='stretch')
-                    wz = z[z.walk_score >= z.walk_score.quantile(0.75)].sort_values('pm25_sepoct')[['label', 'walk_score', 'pm25_sepoct', 'days_over_who', 'nearest_rail']]
-                    wz = wz.rename(columns={'label': 'Camera', 'walk_score': 'Walk score', 'pm25_sepoct': 'PM2.5', 'days_over_who': 'Days > WHO 15', 'nearest_rail': 'Nearest station'})
-                    w2.caption('The most walkable quarter of cameras, cleanest air first:')
-                    w2.dataframe(wz.round({'Walk score': 0, 'PM2.5': 1, 'Days > WHO 15': 2}), hide_index=True, width='stretch', height=min(36 * len(wz) + 40, 420),
-                                 column_config={'Days > WHO 15': st.column_config.ProgressColumn('Days > WHO 15', format='percent', min_value=0, max_value=1)})
-            use('a "leave the car, take the train" message fits the pink spots (Victory Monument, Sam Yan, Lat Phrao and Ratchada–Sutthisan sit next to BTS / MRT stations). '
-                'A "walk more" campaign should start in the green spots, where walkways, crossings and places to go meet cleaner air, rather than in the walkable but dirtier centre.')
-            limit('Traffic per lane uses OSM lane counts (filled by road class where missing) and the camera\'s view, not a measured capacity. The walk score is built from OSM, which maps walkways unevenly. '
-                  'Air4Thai history starts on 1 Sep 2026, so PM2.5 describes Sep–Oct (rainy season), not the CCTV week; the nearest station is a median 1 km away. Rankings are relative, not absolute.')
-            with st.expander('How the walk score is built'):
-                st.markdown('- Average of four percentile ranks (0–100) within 500 m of the camera: **walkway length** (OSM footways, pedestrian streets, paths, steps and roads tagged with sidewalks), '
-                            '**pedestrian crossings**, **places to go** (food, shops of the mall / market kind, parks, attractions, temples, historic sites) and **rail access** (distance to the nearest BTS / MRT / rail station, full marks within 0 m, zero at 2 km).\n'
-                            '- "Cleaner air" = the PM2.5 of the camera\'s nearest Air4Thai station is at or below the median of all cameras. WHO 15 = the share of days above the WHO 24-hour guideline of 15 µg/m³.')
-            bridge('Leisure spots fill up at weekends. What is there to see and eat around them?')
-
-        # =====================================================================================================================
-        # 6 · weekend guide
-        # =====================================================================================================================
-        if has_story and 'story_guide_summary' in an:
-            gd = an['story_guide'].copy(); ct = an.get('story_context_test'); gt, gs = an['story_guide_traffic'], an['story_guide_summary'].set_index('camera_id')
-            lei = cl[cl.kind == 'busier on weekends'].sort_values('weekend_ratio', ascending=False).merge(cams[['camera_id', 'location_en', 'latitude', 'longitude']], on='camera_id', how='left')
-            lei = lei[lei.camera_id.isin(gs.index)]
-            cars_up = float(gs.cars_change_weekend.median()); calm = float(gs.calm_vs_busy.median()); n_train = int((gs.dist_rail_m <= 600).sum())
-            chapter(6, f'Weekends are <b>not</b> empty here: at these {len(lei)} spots there are a median <b>{cars_up:+.0%} more cars</b> than on weekdays, so a guide has to say <i>when</i> and <i>how</i> to go, not only where. '
-                       f'At a typical spot the calmest 2 hours between 09 and 19 h have <b>{abs(calm):.0%} fewer cars</b> than the busiest 2 hours, and {n_train} of {len(gs)} have a BTS / MRT station within 600 m. '
-                       'Each card shows when to go, how to get there and what is around it (Wikidata and OpenStreetMap).',
-                    'chapter 3 · camera counts by hour · OSM rail stations · Wikidata landmarks (Wikipedia editions as a fame proxy) · OSM attractions, parks, markets, temples and food places')
-            rr = lei.assign(name=lambda d: d.location_en.map(lambda x: short_loc(x, 34)))
-            ht = gt[gt.camera_id.isin(lei.camera_id)].merge(rr[['camera_id', 'name']], on='camera_id'); order_s = list(rr.name)
-            ctitle('When is it calmest to go? Weekend car traffic at each leisure spot, by hour', 'bright = busiest hour at that spot (100%), dark = calm; spots ordered by how much busier they get at weekends')
-            st.altair_chart(alt.layer(
-                alt.Chart(ht).mark_rect(stroke='#1a1a19', strokeWidth=1.5).encode(
-                    x=alt.X('hour:O', title='hour of day (Sat + Sun average)', axis=alt.Axis(labelAngle=0)), y=alt.Y('name:N', sort=order_s, title=None, axis=alt.Axis(labelLimit=230, ticks=False, domain=False, labelOverlap=False)),
-                    color=alt.Color('vs_peak:Q', title="% of the spot's weekend peak", scale=alt.Scale(domain=[0.2, 1], range=['#173a63', '#2a78d6', '#9cc3f2']), legend=alt.Legend(orient='top', format='.0%', gradientLength=240)),
-                    tooltip=['name', 'hour', alt.Tooltip('cars_we:Q', title='cars in view, weekend', format='.1f'), alt.Tooltip('vs_peak:Q', title='% of peak', format='.0%')])).properties(height=24 * len(order_s) + 40), width='stretch')
-            st.caption('Read across a row: the bright hours are the ones to avoid by car, the dark hours are the calm ones to choose.')
-            gcols = st.columns(2)
-            hh = lambda a: f'{a:02d}–{a + 2:02d} h'
-            for i, r in enumerate(lei.head(10).itertuples()):
-                g = gd[gd.camera_id == r.camera_id]; m = gs.loc[r.camera_id]
-                lm_ = g[g.kind == 'notable landmark (Wikidata)'].sort_values('sitelinks', ascending=False).drop_duplicates('name').name.head(4).tolist()
-                sights = g[g.kind.isin(['attraction', 'historic site', 'park', 'market', 'mall', 'temple / place of worship'])].sort_values('dist_m')
-                sights = sights.assign(nm=sights.name_en.fillna(sights.name)).drop_duplicates('nm').nm.dropna().head(4).tolist()
-                food = g[g.kind == 'food']; cz = food.cuisine.dropna().str.split(';').explode().str.strip().str.replace('_', ' ').value_counts().head(3).index.tolist()
-                train = f'{m.nearest_rail}, {m.dist_rail_m:.0f} m' + ('' if m.dist_rail_m <= 600 else ' <i>(far: plan a bus or taxi)</i>')
-                gcols[i % 2].markdown(f'<div class="card"><b class="t">{short_loc(r.location_en, 40)}</b> &nbsp;<span style="color:#c98500">cars at weekends {m.cars_change_weekend:+.0%} vs weekdays</span><br>'
-                                      f'<b>Go when:</b> calmest {hh(int(m.calm_start))} · busiest {hh(int(m.busy_start))} ({abs(m.calm_vs_busy):.0%} fewer cars when calm)<br>'
-                                      f'<b>Go by:</b> train to {train}<br>'
-                                      f'<b>Landmarks:</b> {", ".join(lm_) if lm_ else "–"}<br><b>Also nearby:</b> {", ".join(sights) if sights else "–"}<br>'
-                                      f'<b>Food:</b> {len(food)} mapped places' + (f' (mostly {", ".join(cz)})' if cz else '') + '</div>', unsafe_allow_html=True)
-            use('a weekend-outing or "eat local" guide for these spots should lead with <i>timing and the train</i>: suggest the calm window on each card, name the nearest BTS / MRT station, and promote the rest of the day as the time to avoid driving. '
-                'This keeps the extra weekend cars down instead of adding to them.')
-            msg = ''
-            if ct is not None and len(ct):
-                nr = ct.set_index('variable')
-                msg = (f' Leisure spots do have more famous places nearby (median {nr.loc["n_notable", "leisure_median"]:.0f} notable landmarks within 500 m vs {nr.loc["n_notable", "commuter_median"]:.1f} at work roads), '
-                       f'but across all 100 cameras the landmark count barely predicts the weekend ratio (ρ = {nr.loc["n_notable", "spearman_with_weekend_ratio"]:+.2f}, p = {nr.loc["n_notable", "spearman_p"]:.2f}).')
-            limit('Calm windows come from one weekend (Sat 29 + Sun 30 Aug), so treat them as typical patterns, not guarantees. A camera sees one road, not the whole district, and "cars in view" is density at that point. '
-                  'Open data has no ratings: the food list is what is mapped nearby, not a quality guide. Wikipedia editions measure fame, not current popularity.' + msg)
-            bridge('Back to the daily rhythm: when in the day do these vehicles move?')
-
-        # =====================================================================================================================
-        # 7 · the rush hour is a motorcycle rush
+        # 4 · the rush hour is a motorcycle rush
         # =====================================================================================================================
         wv, ed = an['weekday_index_variants'], an['evening_peak_days']
         g17 = lambda v, hr: float(wv[(wv.variant == v) & (wv.hour == hr)]['index'].iloc[0])
@@ -862,7 +763,7 @@ with tab_ins:
         if has_story:
             ry, ru, ph = an['story_rhythm'], an['story_rush'], an['story_peak_hours']
             am = ru[(ru.window.str.startswith('morning')) & (ru.scope == 'Weekday')].iloc[0]; pm = ru[(ru.window.str.startswith('evening')) & (ru.scope == 'Weekday')].iloc[0]
-            chapter(7, f'All traffic together rises only {bump:+.0%} at 17:00 and has no morning peak. Split it by vehicle and the rush hour appears: motorcycles surge to '
+            chapter(4, f'All traffic together rises only {bump:+.0%} at 17:00 and has no morning peak. Split it by vehicle and the rush hour appears: motorcycles surge to '
                        f'<b>{am.motorcycles_vs_midday:.2f}×</b> their midday level at 07–08 and {pm.motorcycles_vs_midday:.2f}× at 17:00, while cars stay at {am.cars_vs_midday:.2f}× and {pm.cars_vs_midday:.2f}×. '
                        'Trucks do the opposite and fill the middle of the day.', 'camera counts by vehicle type and hour')
             r1, r2, r3 = st.columns(3)
@@ -893,21 +794,17 @@ with tab_ins:
             use('Bangkok\'s car traffic is already spread over the afternoon (car peaks split between 15:00, 16:00 and 17:00), which fits staggered working hours. '
                 'The pressure point is motorcyclists at 07–08 and 17:00: that is where flexible start / finish times, or safety enforcement, would bite.')
             limit(f'The morning motorcycle rush holds on every weekday with morning data; the evening one is clear on {ns} of {nd} weekdays only. We see <i>when</i> people move, not <i>why</i>: '
-                  'whether offices really avoid 17:00 cannot be read from cameras. A school-run idea for the 15:00 car peak was tested and found nothing (p = 0.62).')
-            with st.expander('Day-by-day numbers'):
-                dd_ = ru.rename(columns={'motorcycles_vs_midday': 'motorcycles ×', 'cars_vs_midday': 'cars ×', 'share_cams_moto_above_cars': 'cameras with moto > cars', 'wilcoxon_p': 'p'})
-                st.dataframe(dd_.round(3), hide_index=True, width='stretch',
-                             column_config={'cameras with moto > cars': st.column_config.ProgressColumn('cameras with moto > cars', format='percent', min_value=0, max_value=1)})
+                  'whether offices really avoid 17:00 cannot be read from cameras. A school-run explanation for the 15:00 car peak was tested and found no link.')
             bridge('One more thing the hourly counts reveal, this time about trucks.')
 
         # =====================================================================================================================
-        # 8 · truck curfew
+        # 5 · truck curfew
         # =====================================================================================================================
         if 'truck_ramp' in an:
             th, tr, trd = an['truck_hourly'], an['truck_ramp'], an['truck_roads']
             mr = tr[(tr.window.str.startswith('morning')) & tr.day_type.isin(['Mon-Fri', 'Saturday', 'Sunday'])].assign(times=lambda d: np.exp(d.log_change))
             g_ = lambda d: mr[mr.day_type == d].iloc[0]
-            chapter(8, f'On weekdays, trucks become about <b>{g_("Mon-Fri").times:.0f}× more common</b> (relative to other vehicles) between early and late morning. '
+            chapter(5, f'On weekdays, trucks become about <b>{g_("Mon-Fri").times:.0f}× more common</b> (relative to other vehicles) between early and late morning. '
                        'At weekends they do not. This is what a rush-hour truck restriction looks like from a camera.', 'camera counts by class · reported Bangkok truck rules (Thai news and car sites) · OpenStreetMap road class')
             n1, n2, n3 = st.columns(3)
             n1.metric('Mon–Fri', f'×{g_("Mon-Fri").times:.1f}'); n2.metric('Saturday', f'×{g_("Saturday").times:.1f}'); n3.metric('Sunday', f'×{g_("Sunday").times:.1f}')
@@ -923,25 +820,153 @@ with tab_ins:
                                                                  color=alt.Color('day:N', sort=list(dcol), scale=alt.Scale(domain=list(dcol), range=list(dcol.values())), legend=alt.Legend(title=None, orient='top')),
                                                                  strokeDash=alt.StrokeDash('day:N', scale=alt.Scale(domain=list(dcol), range=[[1, 0], [1, 0], [6, 4]]), legend=None), tooltip=['day', 'hour', alt.Tooltip('trucks_per_100_other:Q', format='.1f')])).properties(height=300), width='stretch')
             limit('We could not reach an official announcement. The rule reported by Thai news and car sites (6+ wheel trucks banned about 06–09 and 16–20, Sundays exempt) is context, not proof: the chart is what the cameras show.')
-            with st.expander('Details, checks and limits'):
+            with section('Details, checks and limits'):
                 dm_ = tr[(tr.window.str.startswith('morning')) & (tr.day_type == 'Mon-Fri minus Sunday')].iloc[0]; r0 = trd.iloc[0]
-                st.markdown(f'- **Weekday vs Sunday:** the ramp differs by {dm_.log_change:+.2f} in log terms (95% range {dm_.ci_low:+.2f} to {dm_.ci_high:+.2f}); it shows on each of the five weekdays separately.\n'
+                st.markdown(f'- **Weekday vs Sunday:** the weekday morning ramp is about {np.exp(dm_.log_change):.1f}× stronger than Sunday\'s (95% range {np.exp(dm_.ci_low):.1f}–{np.exp(dm_.ci_high):.1f}×), and it shows on each of the five weekdays separately.\n'
                             f'- **Timing:** it builds from about 08:20 and keeps rising to about 10:20, which fits two reported lifting times (09:00 for 6-wheel, 10:00 for 10-wheel trucks).\n'
-                            f'- **Where:** stronger on major roads (OSM primary or above) than on smaller streets by {r0.difference_major_minus_smaller:+.2f} ({r0.diff_ci_low:+.2f} to {r0.diff_ci_high:+.2f}).\n'
+                            f'- **Where:** about {np.exp(r0.difference_major_minus_smaller) - 1:.0%} stronger on major roads (OSM primary or above) than on smaller streets (95% range {np.exp(r0.diff_ci_low) - 1:.0%} to {np.exp(r0.diff_ci_high) - 1:.0%}).\n'
                             '- **Detector:** the truck class is its weakest (AP 0.09), so levels are unreliable; the comparison holds because the same bias applies on every day.\n'
                             '- **Saturday** shows no ramp although one source covers Saturday; the **evening** fall happens on every day, so we do not claim it for the rule.')
+            bridge('Now we know who moves, where and when. What can a city team or a campaign do with it?')
+
+        # =====================================================================================================================
+        # 6 · campaign timing
+        # =====================================================================================================================
+        if has_story:
+            tg = an['story_targets'].copy(); tg['name'] = tg.camera_id + ' · ' + tg.location_en.map(short_loc)
+            tm = tg.dropna(subset=['moto_wd_peak', 'moto_we_peak']).nlargest(10, 'moto_wd_peak')
+            tc = tg.dropna(subset=['cars_we_day', 'cars_wd_day']).assign(gain=lambda d: d.cars_we_day / d.cars_wd_day)
+            tc = tc[tc.gain >= 1].nlargest(10, 'cars_we_day')
+            mgain = tm.moto_wd_peak.sum() / tm.moto_we_peak.sum() - 1
+            chapter(6, f'To reach motorcyclists, use their rush hours (<b>weekdays 07–09 and 16–18</b>) on work roads: at the 10 busiest motorcycle spots a weekday rush hour shows <b>{mgain:+.0%}</b> more motorcycles '
+                       'than the same hours at the weekend. To reach families and leisure crowds in cars, go to the leisure spots <b>at weekends</b>.', 'the findings above · camera counts by hour')
+            c1, c2 = st.columns(2)
+            with c1:
+                ctitle('Motorcyclists: the 10 busiest spots in the weekday rush', 'motorcycles in view per snapshot, average of 07–09 h and 16–18 h; label = weekend vs weekday')
+                c1.altair_chart(dumbbell(tm, 'moto_wd_peak', 'moto_we_peak', 'motorcycles in view'), width='stretch')
+            with c2:
+                ctitle('Weekend crowds: spots where cars are busier at weekends', 'cars in view per snapshot, 11–17 h; the 10 busiest of the cameras that gain cars at weekends; label = weekend vs weekday')
+                c2.altair_chart(dumbbell(tc, 'cars_wd_day', 'cars_we_day', 'cars in view'), width='stretch')
+            use('a motorcycle-safety, helmet or delivery-rider message belongs on weekday-rush roadside media at the left-hand spots, not at weekends. '
+                'A family, shopping or tourism message belongs at the right-hand spots on Saturday and Sunday afternoons.')
+            limit('"In view per snapshot" counts how many vehicles are on screen at once (density), not how many different people pass. It is a fair way to compare spots and hours, not an audience size.')
+            bridge('Busy is not always good. Where is the road most crowded, and where could people leave the car, or walk?')
+
+        # =====================================================================================================================
+        # 7 · crowded roads next to rail, walking and air
+        # =====================================================================================================================
+        if has_story:
+            z = an['story_zones'].copy(); z['label'] = z.location_en.map(short_loc)
+            hot = z[z.transit_hotspot].sort_values('pcu_per_lane_wd', ascending=False)
+            has_aq = 'pm25_sepoct' in z and z.pm25_sepoct.notna().any()
+            rho = stats.spearmanr(z.walk_score, z.pm25_sepoct) if has_aq else None
+            chapter(7, f'<b>{len(hot)} of the most crowded roads</b> (top quarter of traffic per lane) sit within 500 m of a BTS / MRT station: the obvious places to ask drivers to take the train. '
+                       + (f'For walking, there is a catch: <b>the most walkable blocks have the dirtiest air</b> (the two are linked at {rho.statistic:+.2f} on a 0–1 scale), '
+                          f'so only {int(z.walk_zone.sum())} highly walkable spots also have cleaner-than-median air.' if has_aq else ''),
+                    'camera counts · OSM lanes, rail stations, walkways, crossings and places · Air4Thai station PM2.5 (Sep–Oct 2026)')
+            k1, k2, k3 = st.columns(3)
+            k1.metric('Crowded roads within 500 m of rail', f'{len(hot)}')
+            if has_aq:
+                k2.metric('Walkability ↔ dirtier air', f'{rho.statistic:+.2f} of 1'); k3.metric('Walkable + cleaner air', f'{int(z.walk_zone.sum())} spots')
+            w1, w2 = st.columns(2)
+            with w1:
+                ctitle('Crowded roads next to a rail station', 'pink = top-quarter traffic per lane and a station within 500 m; grey = all other cameras')
+                zm = z.assign(color=lambda d: [hexrgb(HOT) if t else hexrgb(GREYC) for t in d.transit_hotspot], radius=lambda d: np.where(d.transit_hotspot, 260, 150),
+                              ppl=lambda d: d.pcu_per_lane_wd.round(1), rail=lambda d: d.nearest_rail.fillna('–') + ' (' + d.dist_rail_m.round(0).astype('Int64').astype(str) + ' m)')
+                cam_map(zm, '{label}\ntraffic per lane (PCU): {ppl}\nnearest station: {rail}', where=w1)
+                ht = hot[['label', 'nearest_rail', 'dist_rail_m', 'pcu_per_lane_wd']].rename(columns={'label': 'Camera', 'nearest_rail': 'Nearest station', 'dist_rail_m': 'Station (m)', 'pcu_per_lane_wd': 'Traffic per lane'})
+                w1.dataframe(ht.round(1), hide_index=True, width='stretch', height=min(36 * len(ht) + 40, 420))
+            with w2:
+                if has_aq:
+                    ctitle('Walkable blocks and their air', 'each dot is a camera; right = more walkable, up = dirtier air; green = walkable and cleaner than the median')
+                    zz = z.assign(group=np.where(z.walk_zone, 'walkable + cleaner air', 'other cameras'))
+                    w2.altair_chart(alt.layer(
+                        alt.Chart(zz).mark_circle(size=70, opacity=0.85).encode(x=alt.X('walk_score:Q', title='walk score (0–100)'), y=alt.Y('pm25_sepoct:Q', title='PM2.5, Sep–Oct mean (µg/m³)', scale=alt.Scale(zero=False)),
+                                                                                color=alt.Color('group:N', scale=alt.Scale(domain=['walkable + cleaner air', 'other cameras'], range=[WALK, GREYC]), legend=alt.Legend(title=None, orient='top')),
+                                                                                tooltip=['label', alt.Tooltip('walk_score:Q', format='.0f'), alt.Tooltip('pm25_sepoct:Q', format='.1f'), 'aq_station', alt.Tooltip('aq_station_km:Q', format='.1f')]),
+                        alt.Chart(zz).transform_regression('walk_score', 'pm25_sepoct').mark_line(color=INK, strokeWidth=2).encode(x='walk_score:Q', y='pm25_sepoct:Q')).properties(height=330), width='stretch')
+                    wz = z[z.walk_score >= z.walk_score.quantile(0.75)].sort_values('pm25_sepoct')[['label', 'walk_score', 'pm25_sepoct', 'days_over_who', 'nearest_rail']]
+                    wz = wz.rename(columns={'label': 'Camera', 'walk_score': 'Walk score', 'pm25_sepoct': 'PM2.5', 'days_over_who': 'Days > WHO 15', 'nearest_rail': 'Nearest station'})
+                    w2.caption('The most walkable quarter of cameras, cleanest air first:')
+                    w2.dataframe(wz.round({'Walk score': 0, 'PM2.5': 1, 'Days > WHO 15': 2}), hide_index=True, width='stretch', height=min(36 * len(wz) + 40, 420),
+                                 column_config={'Days > WHO 15': st.column_config.ProgressColumn('Days > WHO 15', format='percent', min_value=0, max_value=1)})
+            use('a "leave the car, take the train" message fits the pink spots (Victory Monument, Sam Yan, Lat Phrao and Ratchada–Sutthisan sit next to BTS / MRT stations). '
+                'A "walk more" campaign should start in the green spots, where walkways, crossings and places to go meet cleaner air, rather than in the walkable but dirtier centre.')
+            limit('Traffic per lane uses OSM lane counts (filled by road class where missing) and the camera\'s view, not a measured capacity. The walk score is built from OSM, which maps walkways unevenly. '
+                  'Air4Thai history starts on 1 Sep 2026, so PM2.5 describes Sep–Oct (rainy season), not the CCTV week; the nearest station is a median 1 km away. Rankings are relative, not absolute.')
+            with section('How the walk score is built'):
+                st.markdown('- Average of four percentile ranks (0–100) within 500 m of the camera: **walkway length** (OSM footways, pedestrian streets, paths, steps and roads tagged with sidewalks), '
+                            '**pedestrian crossings**, **places to go** (food, shops of the mall / market kind, parks, attractions, temples, historic sites) and **rail access** (distance to the nearest BTS / MRT / rail station, full marks within 0 m, zero at 2 km).\n'
+                            '- "Cleaner air" = the PM2.5 of the camera\'s nearest Air4Thai station is at or below the median of all cameras. WHO 15 = the share of days above the WHO 24-hour guideline of 15 µg/m³.')
+            bridge('Leisure spots fill up at weekends. What is there to see, and when is it calm enough to go?')
+
+        # =====================================================================================================================
+        # 8 · weekend guide
+        # =====================================================================================================================
+        if has_story and 'story_guide_summary' in an:
+            gd = an['story_guide'].copy(); gs = an['story_guide_summary'].set_index('camera_id')
+            lei = cl[cl.kind == 'busier on weekends'].sort_values('weekend_ratio', ascending=False)
+            lei = lei[lei.camera_id.isin(gs.index)].merge(cams[['camera_id', 'location_en']], on='camera_id', how='left')
+            cars_up = float(gs.cars_change_weekend.median()); calm = float(gs.calm_vs_busy.median()); n_train = int((gs.dist_rail_m <= 600).sum())
+            chapter(8, f'Weekends are not empty at these {len(lei)} leisure spots: there are a median <b>{cars_up:+.0%} more cars</b> than on weekdays. '
+                       f'So go in the calm hours (<b>{abs(calm):.0%} fewer cars</b>) and take the train: {n_train} of {len(gs)} spots have a BTS / MRT station within 600 m.',
+                    'camera counts by hour · OSM rail stations · Wikidata landmarks')
+            hero = an.get('story_guide_hero')
+            if hero is not None and len(hero):
+                hc = st.columns(len(hero))
+                for col, r in zip(hc, hero.itertuples()):
+                    fp = config.DATA / r.path
+                    if fp.exists():
+                        im = Image.open(fp).convert('RGB'); w_, h_ = im.size; th = int(w_ * 3 / 4)              # same 4:3 frame for every photo
+                        top_ = max(0, min(h_ - th, (h_ - th) // 3)) if h_ > th else 0
+                        col.image(im.crop((0, top_, w_, top_ + th)) if h_ > th else im.crop(((w_ - int(h_ * 4 / 3)) // 2, 0, (w_ + int(h_ * 4 / 3)) // 2, h_)), width='stretch')
+                    col.markdown(f'**{r.landmark}**  \nnear {short_loc(r.location_en, 26)}  \n'
+                                 f'🕒 go {int(r.calm_start):02d}–{int(r.calm_start) + 2:02d} h, avoid {int(r.busy_start):02d}–{int(r.busy_start) + 2:02d} h  \n'
+                                 f'🚆 {r.nearest_rail}, {r.dist_rail_m:.0f} m')
+                    col.caption(f'Photo: {r.author} · {r.licence} · [Wikimedia Commons]({r.page})')
+                st.caption('The three best-known landmarks of the guide: most Wikipedia language editions within 500 m of the spots below, one per spot, places you can visit (no roads).')
+            hh = lambda a: f'{a:02d}–{a + 2:02d} h'
+            rows = []
+            for r in lei.head(10).itertuples():
+                m = gs.loc[r.camera_id]; g = gd[gd.camera_id == r.camera_id]
+                lm_ = g[g.kind == 'notable landmark (Wikidata)'].sort_values('sitelinks', ascending=False).drop_duplicates('name').name.head(2).tolist()
+                if not lm_:
+                    sg = g[g.kind.isin(['attraction', 'historic site', 'park', 'market', 'temple / place of worship'])].sort_values('dist_m')
+                    lm_ = sg.assign(nm=sg.name_en.fillna(sg.name)).drop_duplicates('nm').nm.dropna().head(2).tolist()
+                rows.append({'Spot': short_loc(r.location_en, 22), 'Go when (calmest)': hh(int(m.calm_start)), 'Avoid (busiest)': hh(int(m.busy_start)),
+                             'Train': f'{m.nearest_rail} · {m.dist_rail_m:.0f} m' + (' ⚠' if m.dist_rail_m > 600 else ''), 'Worth seeing': ', '.join(lm_) if lm_ else '–'})
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width='stretch', height=36 * len(rows) + 40,
+                         column_config={'Spot': st.column_config.TextColumn(width=150), 'Go when (calmest)': st.column_config.TextColumn('Go when', width=72), 'Avoid (busiest)': st.column_config.TextColumn('Avoid', width=72),
+                                        'Train': st.column_config.TextColumn(width=150), 'Worth seeing': st.column_config.TextColumn(width=210)})
+            use('lead with timing and the train: suggest the calm hours for each spot and name the nearest station.')
+            limit('One weekend of data, so the times are typical, not guaranteed. ⚠ = station more than 600 m away. Landmarks come from Wikidata and OpenStreetMap, not ratings.')
+
+        # ---------- in short: the story in three lines ----------
+        st.markdown('<div class="split"></div>', unsafe_allow_html=True)
+        st.markdown('<div class="act">In short</div>', unsafe_allow_html=True)
+        st.subheader('Bangkok commutes by motorcycle and relaxes by car')
+        try:
+            _rush = f'{am.motorcycles_vs_midday:.2f}×' if has_story else 'well above'
+        except NameError:
+            _rush = 'well above'
+        st.markdown(f'<div class="use" style="border-left-color:#9085e9;background:rgba(144,133,233,.06)">'
+                    f'<b>Who and where.</b> On weekdays the roads carry commuters on motorcycles, clustered around offices. At weekends motorcycles drop {abs(chg[order_g[1]]):.0%}, cars barely change, and leisure spots fill up.<br><br>'
+                    f'<b>When.</b> The rush hour is a motorcycle rush: at 07–08 motorcycles run at {_rush} their midday level, while cars stay flat. Trucks wait for the late morning.<br><br>'
+                    f'<b>What to do.</b> Reach riders on weekday rush hours at work roads. Ask drivers to take the train at crowded roads next to stations. Send weekend visitors to leisure spots in the calm hours, by train.'
+                    f'</div>', unsafe_allow_html=True)
 
         # ---------- what we tested and dropped, and the data ----------
-        with st.expander('What we tested and dropped'):
+        st.markdown('<div class="split"></div>', unsafe_allow_html=True)
+        with section('What we tested and dropped'):
             st.markdown('- **Lunch-hour bump near food places:** real but small, and it fades once shops and offices are counted; a placebo hour shows it too. Common sense rather than insight, so it is not in the story (details: `reports/analysis.md`, D5–D9).\n'
                         '- **Rain:** traffic drops about 3% in rain, more with heavier rain; expected, so kept as a check, not a chapter (D10).\n'
                         '- **Schools, malls, hospitals** near a camera do not explain its rhythm (four ideas fixed in advance, none supported); **school run** does not explain the 15:00 car peak.\n'
                         '- **Tidal flow** (inbound and outbound swapping between morning and evening) is no more common than chance.\n'
                         '- **Air quality and weather** do not help predict traffic on an unseen day.')
-        with st.expander('The scraped data behind the story'):
-            src = [('Camera images analysed', len(counts_all)), ('Weather rows · Open-Meteo', n_rows('weather_hourly.parquet')), ('Station PM2.5 rows · Air4Thai', n_rows('air4thai_pm25_hourly.parquet')),
-                   ('OSM roads, places, walkways', n_rows('camera_roads.parquet', 'camera_pois.parquet', 'camera_context.parquet', 'camera_places.parquet', 'camera_walk.parquet')),
-                   ('Wikidata landmarks', n_rows('wikidata_landmarks.parquet')), ('Districts · Wikipedia', n_rows('bangkok_districts.parquet'))]
+        with section('The scraped data behind the story'):
+            src = [('Camera images', len(counts_all)), ('Weather rows', n_rows('weather_hourly.parquet')), ('Air4Thai PM2.5 rows', n_rows('air4thai_pm25_hourly.parquet')),
+                   ('OSM rows', n_rows('camera_roads.parquet', 'camera_pois.parquet', 'camera_context.parquet', 'camera_places.parquet', 'camera_walk.parquet')),
+                   ('Wikidata landmarks', n_rows('wikidata_landmarks.parquet')), ('Wikipedia districts', n_rows('bangkok_districts.parquet'))]
             for col, (lab, n_) in zip(st.columns(6), src):
                 col.metric(lab, f'{n_:,}' if n_ else '–')
             st.caption('The detector is weak at strict box overlap (mAP@50 0.21–0.26) but its per-image counts correlate 0.85 with hand counts. One week of data (5 weekdays, 2 weekend days).')

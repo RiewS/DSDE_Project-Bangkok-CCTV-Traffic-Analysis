@@ -24,7 +24,7 @@ import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_samples, silhouette_score
 
-from cctv import config, discoveries, effects
+from cctv import config, context_effects, discoveries, effects, story
 
 HOURS = list(range(6, 21))
 MIN_HOURS = 10            # a camera needs a weekday value for at least 10 of the 15 hours to be clustered
@@ -152,7 +152,7 @@ def main(argv=None):
     with duckdb.connect(str(config.GOLD / 'cctv.duckdb')) as con:
         for name, df in {'camera_clusters': clusters, 'cluster_profiles': prof, 'anomalies': anom}.items():
             con.register('_df', df); con.execute(f'CREATE OR REPLACE TABLE {name} AS SELECT * FROM _df'); con.unregister('_df')
-        effect_lines = effects.run(h, con) + discoveries.run(h, cams, con)
+        effect_lines = effects.run(h, con) + discoveries.run(h, cams, con) + context_effects.run(h, cams, con) + story.run(h, cams, con)
     figures(prof, clusters, cams, anom, hz)
 
     summary = clusters.groupby('cluster_name').agg(cameras=('camera_id', 'size'), silhouette=('silhouette', 'mean'),
