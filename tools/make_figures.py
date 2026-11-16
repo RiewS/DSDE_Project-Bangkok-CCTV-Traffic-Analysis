@@ -84,20 +84,22 @@ def airflow_dag():
     ax.text(0.1, 4.95, 'idempotent tasks: ingest / qc skip when up to date, scrapers read their cache, retries on API calls', fontsize=9.5, color=INK2)
     W, H = 1.9, 0.7
     c0, c1, c2, c4, c5 = 0.2, 2.6, 5.0, 9.8, 12.0
-    nodes = {'check_raw': (c0, 2.2, ORANGE), 'ingest': (c1, 4.0, ORANGE), 'qc': (c2, 4.0, ORANGE),
-             'weather_air': (c1, 3.0, BLUE), 'osm_roads': (c1, 2.2, BLUE), 'wikipedia': (c1, 1.4, BLUE), 'summary': (c2, 2.2, BLUE),
+    nodes = {'check_raw': (c0, 2.2, ORANGE), 'ingest': (c1, 4.0, ORANGE), 'qc': (c2, 4.0, ORANGE), 'summary': (c2, 2.2, BLUE),
              'get_predictions': (c0, 0.2, VIOLET), 'evaluate_model': (c1, 0.2, VIOLET),
-             'aggregate': (c4, 2.2, AQUA), 'validate_gold': (c5, 2.2, AQUA)}
+             'aggregate': (c4, 2.2, AQUA), 'validate_gold': (c5, 2.2, AQUA), 'analyze': (c5, 1.0, AQUA)}
     for n, (x, y, c) in nodes.items():
         box(ax, x, y, W, H, n, '', c)
-    ax.add_patch(FancyBboxPatch((c1 - 0.15, 1.25), c2 + W - c1 + 0.3, 2.6, boxstyle='round,pad=0.02,rounding_size=0.08', fc='none', ec=BLUE, lw=1, ls='--'))
-    ax.text(c2 + W + 0.2, 3.65, 'scrape\n(task group,\nparallel)', fontsize=8.5, color=BLUE, va='top')
+    # the 9 scraper tasks (one per source in cctv.scrape.run_all.SCRAPERS) drawn as one stacked group
+    box(ax, c1, 1.25, W, 2.45, 'scrape  x9', 'weather_air, osm_roads,\nwikipedia, osm_pois,\nosm_context, osm_places,\nwikidata,\nwikidata_images,\nair4thai', BLUE)
+    ax.text(c1 + W / 2, 1.05, 'parallel, retries = 3', ha='center', fontsize=8.5, color=BLUE)
+    nodes['scrape'] = (c1, 2.2, BLUE)
     L = lambda n: (nodes[n][0], nodes[n][1] + H / 2)
     R = lambda n: (nodes[n][0] + W, nodes[n][1] + H / 2)
-    for a, b in [('check_raw', 'ingest'), ('ingest', 'qc'), ('check_raw', 'weather_air'), ('check_raw', 'osm_roads'), ('check_raw', 'wikipedia'),
-                 ('weather_air', 'summary'), ('osm_roads', 'summary'), ('wikipedia', 'summary'), ('get_predictions', 'evaluate_model'),
+    for a, b in [('check_raw', 'ingest'), ('ingest', 'qc'), ('check_raw', 'scrape'), ('scrape', 'summary'), ('get_predictions', 'evaluate_model'),
                  ('evaluate_model', 'aggregate'), ('summary', 'aggregate'), ('qc', 'aggregate'), ('aggregate', 'validate_gold')]:
         arrow(ax, R(a), L(b))
+    arrow(ax, (c5 + W / 2, 2.2), (c5 + W / 2, 1.0 + H))
+    ax.text(c4, 0.35, '18 tasks · gate: 8 data-quality checks', fontsize=9.5, color=INK2)
     save(fig, '02_airflow_dag.png')
 
 
