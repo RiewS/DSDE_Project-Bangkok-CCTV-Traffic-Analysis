@@ -61,7 +61,7 @@ def architecture():
     for x, t, c in [(0.2, 'Sources', MUTED), (3.1, 'Bronze', ORANGE), (6.0, 'Silver', BLUE), (8.9, 'Gold', AQUA), (11.8, 'Serve', VIOLET)]:
         ax.text(x + 1.15, 5.25, t, ha='center', fontsize=12, weight='bold', color=c)
     box(ax, 0.2, 3.6, 2.3, 1.3, 'CCTV images', '61,319 JPG, 100 cameras\n25-31 Aug 2026', MUTED)
-    box(ax, 0.2, 0.3, 2.3, 1.3, 'Web / APIs', 'Open-Meteo, OSM,\nWikipedia', MUTED)
+    box(ax, 0.2, 0.3, 2.3, 1.3, 'Web / APIs', 'Open-Meteo, OSM, Wikipedia,\nWikidata, Air4Thai', MUTED)
     box(ax, 3.1, 3.6, 2.3, 1.3, 'Image catalogue', 'size, brightness,\ncontrast, dHash', ORANGE)
     box(ax, 3.1, 1.9, 2.3, 1.3, 'Image QC', 'placeholder, frozen,\nblank -> 98.2% usable', ORANGE)
     box(ax, 6.0, 3.6, 2.3, 1.3, 'Detector (Kaggle GPU)', 'YOLO26m student\non usable images', MUTED)
@@ -69,7 +69,7 @@ def architecture():
     box(ax, 6.0, 0.3, 2.3, 1.3, 'External data', 'weather, PM2.5,\nroads, districts', BLUE)
     box(ax, 8.9, 2.3, 2.3, 2.2, 'camera x hour', 'mean vehicles, PCU/lane,\nrelative index,\n+ weather, road, district\n(DuckDB + Parquet)', AQUA)
     box(ax, 8.9, 0.3, 2.3, 1.4, 'Quality gate', '8 data checks\n(validate_gold)', AQUA)
-    box(ax, 11.8, 3.0, 2.0, 1.5, 'Streamlit', 'dashboard\n5 tabs', VIOLET)
+    box(ax, 11.8, 3.0, 2.0, 1.5, 'Streamlit', 'dashboard\n7 tabs', VIOLET)
     box(ax, 11.8, 1.0, 2.0, 1.5, 'Insights', 'slides + video', VIOLET)
     for a, b in [((2.5, 4.25), (3.1, 4.25)), ((4.25, 3.6), (4.25, 3.2)), ((5.4, 2.7), (6.0, 3.9)), ((7.15, 3.6), (7.15, 3.2)),
                  ((2.5, 0.95), (6.0, 0.95)), ((8.3, 2.7), (8.9, 3.1)), ((8.3, 0.95), (8.9, 2.6)),

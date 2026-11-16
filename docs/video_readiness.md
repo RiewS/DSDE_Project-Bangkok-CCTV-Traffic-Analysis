@@ -1,3 +1,5 @@
+> **Update 16 Nov 2026: superseded.** The blockers below are resolved (student run, gold on 61k images, Insights tab, Airflow 18 tasks all pass). Slides exist (`slides/`, deck link in `docs/recording_guide.md`). What is left and how to record: **[docs/recording_guide.md](recording_guide.md)**.
+
 # Video readiness check (3 Nov 2026)
 
 Checked against `2110531_2026s1_Project_Grad.pdf` (slides 6-10) and the repo state at commit `505e8ed`.

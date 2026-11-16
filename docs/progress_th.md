@@ -6,6 +6,7 @@
 **เครื่องมือที่เลือก:** Streamlit (dashboard) และ Airflow (workflow)
 
 > **สถานะ:** ฝั่งโค้ดเสร็จครบทุก component และรันด้วยข้อมูลจริงครบแล้ว **ที่เหลือส่วนใหญ่เป็นงานนำเสนอ** (insights, สไลด์, วิดีโอ, ส่งงาน)
+> * **16 พ.ย.: สไลด์ 20 หน้าเสร็จแล้ว (`slides/`) → วิธีอัดวิดีโอ + สิ่งที่ยังขาด: [docs/recording_guide.md](recording_guide.md)**
 > * งานที่เหลือ + การแบ่งงาน: [docs/todo_improvements.md](todo_improvements.md)
 > * ร่าง insights 5 ข้อ: [docs/insights_draft.md](insights_draft.md)
 > * โครงสไลด์ 18 หน้า + เวลาพูด: [docs/slides_outline.md](slides_outline.md)
