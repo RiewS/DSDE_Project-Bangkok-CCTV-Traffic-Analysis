@@ -90,6 +90,8 @@
 
 ## วิธีรันบนเครื่องตัวเอง
 
+> **16 พ.ย.: ทุกไฟล์ที่ต้องใช้อยู่ใน [Drive](https://drive.google.com/drive/folders/1Nqz5PRFNuiPH359ddhSRVwZeoUTjGgte) แล้ว** (`cctv_project_outputs.zip`, `cctv_raw_extras.zip`, `cctv_images.zip`, สไลด์ และ `README.txt` ที่บอกว่าต้องแตกไฟล์ไว้ตรงไหน) แตกไฟล์ตาม README แล้วเปิด dashboard และรัน Airflow ได้ครบ โดยไม่ต้องมี Kaggle token
+
 1. โหลดภาพ raw จาก [Google Drive](https://drive.google.com/drive/folders/1k2-KxXe4wbDmFGcGXI-pK7TdSXjBHTni?usp=sharing)
    แล้วแตกไฟล์ไว้ที่ `data/raw/cctv_images/` และ `data/raw/cctv_info.csv`
 2. `pip install -r requirements.txt` (Python 3.11 ขึ้นไป)
