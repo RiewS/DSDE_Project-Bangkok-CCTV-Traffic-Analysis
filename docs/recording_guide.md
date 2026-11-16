@@ -1,7 +1,7 @@
 # คู่มืออัดวิดีโอ 15 นาที (อัปเดต 16 พ.ย. 2026)
 
 **สไลด์:** https://claude.ai/artifact/M89NHsBX2WkwhkU2XkkjDo (เจ้าของต้องกด Share ให้ก่อน เพื่อนถึงจะเปิดได้)
-**ไฟล์ร่างใน git:** `slides/Bangkok_CCTV_Traffic_Analysis_draft.pdf` / `.pptx` (export วันที่ 16 พ.ย. ก่อนแก้ 2 จุดข้างล่าง ตอนเติมชื่อแล้วให้ export ใหม่)
+**ไฟล์ร่างใน git:** `slides/Bangkok_CCTV_Traffic_Analysis_draft.pdf` / `.pptx` (export 16 พ.ย. 09:14 มี diagram 7 แท็บและลิงก์ Drive แล้ว ยังขาดชื่อ + รหัส และลิงก์ YouTube)
 **บทพูด:** อยู่ใน speaker notes ของทุกสไลด์ (ภาษาอังกฤษ พร้อมเวลา) ตัวเต็มอยู่ที่ `docs/video_script.md`
 
 ## วิดีโอประกอบด้วยอะไร
