@@ -3,7 +3,16 @@
 Turns raw Bangkok CCTV images (100 cameras, 25–31 Aug 2026, every 10 min, 61,319 images) into structured traffic data,
 analyses temporal / spatial patterns, and presents them in a dashboard.
 
-Slides: [slides/](slides/) · How to record the video (Thai): [docs/recording_guide.md](docs/recording_guide.md) · Progress summary for the team (Thai): [docs/progress_th.md](docs/progress_th.md) · Slide outline: [docs/slides_outline.md](docs/slides_outline.md) · Figures: [reports/figures/](reports/figures/) · To-do & improvements: [docs/todo_improvements.md](docs/todo_improvements.md)
+**Team:** Chinnakrit Ongsritrakul 6870061721 · Pherawat Puttabucha 6870195121
+
+| Submission | Link |
+|---|---|
+| Video presentation (15 min) | https://youtu.be/bLTYlTOw6mo |
+| Slides (PDF / PPTX) + data and model outputs | [Google Drive: DSDE_Project_CCTV_outputs](https://drive.google.com/drive/folders/1Nqz5PRFNuiPH359ddhSRVwZeoUTjGgte) |
+| Raw images (100 cameras) | [Google Drive: 100_cameras](https://drive.google.com/drive/folders/1k2-KxXe4wbDmFGcGXI-pK7TdSXjBHTni?usp=sharing) |
+| Source code | this repository |
+
+Slides (copy in repo): [slides/](slides/) · How to record the video (Thai): [docs/recording_guide.md](docs/recording_guide.md) · Progress summary for the team (Thai): [docs/progress_th.md](docs/progress_th.md) · Slide outline: [docs/slides_outline.md](docs/slides_outline.md) · Figures: [reports/figures/](reports/figures/) · To-do & improvements: [docs/todo_improvements.md](docs/todo_improvements.md)
 
 ## Pipeline status
 | Step | Module | Output | Status |
@@ -38,7 +47,7 @@ Both models are scored on the 100 hand-labelled project images (`python -m cctv.
 mAP@50 / mAP@30 for 8 classes and 4 analysis groups (car-like, motorcycle, heavy, small public transport),
 and the per-image count error. The hand-drawn boxes are looser than the model's boxes, so mAP@30 is also reported.
 
-## Open issues (status 4 Nov 2026) — please review
+## Known limitations
 1. **Detection quality is moderate.** Student mAP@50 0.23 (8 classes) / 0.26 (4 groups), up about 30% from the teacher;
    mAP@30 0.42 (4 groups). Part of the gap is label style (hand-drawn boxes are ~1.5× larger than model boxes).
    Small far-away vehicles are still the main miss.
@@ -46,8 +55,8 @@ and the per-image count error. The hand-drawn boxes are looser than the model's 
 3. **Under-counting.** Full run (no TTA, conf 0.2): count MAE 2.9 vehicles / image (true mean 11.5), bias −1.3,
    correlation 0.85 → trends are usable; a count calibration on the eval set would remove the bias.
 4. **Night hours (19–21).** Traffic drops sharply after 18:00; part of the drop may be the detector at night.
-5. **Still to do:** slides, 15-min video, upload outputs to Drive, Discord post, make the repo public, confirm the MCV group.
-   Full list with priorities: [docs/todo_improvements.md](docs/todo_improvements.md)
+
+Possible future improvements: [docs/todo_improvements.md](docs/todo_improvements.md)
 
 ## Model results (100 hand-labelled project images)
 | | Teacher | Student | Student, no TTA (used for the full run) |
