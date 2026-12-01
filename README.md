@@ -3,7 +3,7 @@
 Turns raw Bangkok CCTV images (100 cameras, 25–31 Aug 2026, every 10 min, 61,319 images) into structured traffic data,
 analyses temporal / spatial patterns, and presents them in a dashboard.
 
-**Team:** Chinnakrit Ongsritrakul 6870061721 · Pherawat Puttabucha 6870195121
+**Team GGWP:** Chinnakrit Ongsritrakul 6870061721 · Pherawat Puttabucha 6870195121
 
 | Submission | Link |
 |---|---|
